@@ -1,0 +1,611 @@
+import Phaser from 'phaser';
+import type {
+  AnimalAppearance,
+  HairAccessoryId,
+  HornDecorationId,
+  NeckAccessoryId,
+  UnicornExpression,
+} from '@/data/types';
+import { ANIMAL_PRESETS } from '@/data/animals';
+import type {
+  FaceAnchorConfig,
+  SpeciesRigConfig,
+} from '@/game/entities/speciesRigConfig';
+
+export interface PainterlyTextureBundle {
+  torso: string;
+  tail: string;
+  farHind: string;
+  farFront: string;
+  nearHind: string;
+  nearFront: string;
+  head: string;
+  earBack?: string;
+  earFront?: string;
+  horn?: string;
+  backMane?: string;
+  frontMane?: string;
+  expressions: Record<UnicornExpression, string>;
+  hairAccessory: string | null;
+  neckAccessory: string | null;
+  hornDecoration: string | null;
+}
+
+const PILOT_PRESET_ID = {
+  luna: 'luna',
+  barnaby: 'dino',
+  mochi: 'panda',
+} as const;
+
+export const HAIR_ACCESSORY_TEXTURE: Record<HairAccessoryId, string | null> = {
+  none: null,
+  'flower-crown': 'acc-flower-crown',
+  'butterfly-bow': 'acc-butterfly-bow',
+  'star-clip': 'acc-star-clip',
+  'pearl-ribbon': 'acc-pearl-ribbon',
+};
+
+export const NECK_ACCESSORY_TEXTURE: Record<NeckAccessoryId, string | null> = {
+  none: null,
+  'daisy-garland': 'acc-daisy-garland',
+  'moon-locket': 'acc-moon-locket',
+  'rainbow-ribbon': 'acc-rainbow-ribbon',
+};
+
+export const HORN_DECORATION_TEXTURE: Record<HornDecorationId, string | null> = {
+  none: null,
+  'star-ring': 'acc-horn-charm',
+  'golden-swirl': 'acc-horn-charm',
+  'crystal-sparkle': 'acc-horn-charm',
+};
+
+function normalizeHex(hex: string): string {
+  return hex.trim().toLowerCase();
+}
+
+/**
+ * Checks whether all required base textures for a pilot character are loaded in Phaser.
+ */
+export function hasPilotTexturesLoaded(scene: Phaser.Scene, config: SpeciesRigConfig): boolean {
+  const keys = [
+    config.torso.textureKey,
+    config.tail.textureKey,
+    config.limbs.farHind.textureKey,
+    config.limbs.farFront.textureKey,
+    config.limbs.nearHind.textureKey,
+    config.limbs.nearFront.textureKey,
+    config.head.textureKey,
+  ];
+  if (config.earBack) keys.push(config.earBack.textureKey);
+  if (config.earFront) keys.push(config.earFront.textureKey);
+  if (config.horn) keys.push(config.horn.textureKey);
+  if (config.backMane) keys.push(config.backMane.textureKey);
+  if (config.frontMane) keys.push(config.frontMane.textureKey);
+
+  return keys.every((k) => scene.textures.exists(k));
+}
+
+/**
+ * Shading-preserving painterly tint:
+ * Draws the original painterly PNG, then applies a soft color-harmonized overlay
+ * using 'multiply' (for luminance/pastel shift) + 'color' (for hue shift) masked strictly
+ * to the sprite's existing alpha ('source-atop') so warm brushwork, outlines, and
+ * highlights stay rich and never turn flat or muddy.
+ */
+function buildTintedPainterlyPart(
+  scene: Phaser.Scene,
+  sourceKey: string,
+  cacheKey: string,
+  targetHex: string,
+  defaultHex: string,
+  mode: 'coat' | 'mane' | 'horn',
+): string {
+  if (normalizeHex(targetHex) === normalizeHex(defaultHex)) {
+    return sourceKey;
+  }
+
+  const srcTex = scene.textures.get(sourceKey);
+  const srcImg = srcTex?.getSourceImage() as HTMLImageElement | HTMLCanvasElement | undefined;
+  if (!srcImg) return sourceKey;
+
+  const w = srcImg.width;
+  const h = srcImg.height;
+  if (w <= 0 || h <= 0) return sourceKey;
+
+  if (scene.textures.exists(cacheKey)) {
+    scene.textures.remove(cacheKey);
+  }
+
+  const canvasTex = scene.textures.createCanvas(cacheKey, w, h);
+  if (!canvasTex) return sourceKey;
+
+  const ctx = canvasTex.getContext();
+  ctx.clearRect(0, 0, w, h);
+
+  // 1. Original painterly base with full shading & alpha
+  ctx.drawImage(srcImg, 0, 0, w, h);
+
+  // 2. Apply hue/color harmony masked strictly to opaque sprite pixels
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-atop';
+
+  if (mode === 'mane') {
+    // Richer hue shift for mane & tail while preserving silky highlight strands
+    ctx.globalCompositeOperation = 'color';
+    ctx.globalAlpha = 0.78;
+    ctx.fillStyle = targetHex;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.globalAlpha = 0.28;
+    ctx.fillStyle = targetHex;
+    ctx.fillRect(0, 0, w, h);
+  } else if (mode === 'horn') {
+    ctx.globalCompositeOperation = 'color';
+    ctx.globalAlpha = 0.82;
+    ctx.fillStyle = targetHex;
+    ctx.fillRect(0, 0, w, h);
+  } else {
+    // Coat tint: gentle multiply + hue tint keeps fur highlights luminous
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.globalAlpha = 0.42;
+    ctx.fillStyle = targetHex;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.globalCompositeOperation = 'color';
+    ctx.globalAlpha = 0.36;
+    ctx.fillStyle = targetHex;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  // Restore original alpha channel cleanly (since 'color'/'multiply' can bleed on transparent edges)
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.globalAlpha = 1;
+  ctx.drawImage(srcImg, 0, 0, w, h);
+  ctx.restore();
+
+  canvasTex.refresh();
+  return cacheKey;
+}
+
+function drawPainterlyEye(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  tiltRad: number,
+  eyeColor: string,
+  lashColor: string,
+  closedLashColor: string,
+  expression: UnicornExpression,
+  isNear: boolean,
+): void {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(tiltRad);
+
+  if (expression === 'blinking' || expression === 'enjoying' || expression === 'giggling') {
+    ctx.beginPath();
+    ctx.moveTo(-rx * 0.85, ry * 0.08);
+    ctx.quadraticCurveTo(0, -ry * 0.65, rx * 0.85, ry * 0.08);
+    ctx.strokeStyle = closedLashColor;
+    ctx.lineWidth = Math.max(3.6, rx * 0.2);
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Soft side lash flick on near eye
+    if (isNear) {
+      ctx.beginPath();
+      ctx.moveTo(-rx * 0.82, ry * 0.05);
+      ctx.lineTo(-rx * 1.06, -ry * 0.14);
+      ctx.lineWidth = Math.max(2.6, rx * 0.14);
+      ctx.stroke();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (expression === 'shivering') {
+    ctx.strokeStyle = closedLashColor;
+    ctx.lineWidth = Math.max(3.6, rx * 0.18);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-rx * 0.55, -ry * 0.36);
+    ctx.lineTo(rx * 0.45, 0);
+    ctx.lineTo(-rx * 0.55, ry * 0.36);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  // Soft warm sclera with subtle upper eyelid shadow
+  const scleraGrad = ctx.createLinearGradient(0, -ry, 0, ry);
+  scleraGrad.addColorStop(0, '#ebe3f2');
+  scleraGrad.addColorStop(0.28, '#fffdf9');
+  scleraGrad.addColorStop(1, '#f7f1fa');
+
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fillStyle = scleraGrad;
+  ctx.fill();
+  ctx.strokeStyle = lashColor;
+  ctx.lineWidth = 2.0;
+  ctx.stroke();
+
+  // Clip iris & pupil inside sclera
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx * 0.96, ry * 0.96, 0, 0, Math.PI * 2);
+  ctx.clip();
+
+  const irisRx = rx * 0.76;
+  const irisRy = ry * 0.82;
+  const pupilOffsetX =
+    expression === 'silly' ? (isNear ? rx * 0.24 : -rx * 0.22) : rx * 0.1;
+  const pupilOffsetY = expression === 'delighted' ? -ry * 0.05 : ry * 0.04;
+
+  // Multi-layered jewel-toned storybook iris
+  const irisGrad = ctx.createRadialGradient(
+    pupilOffsetX,
+    pupilOffsetY + irisRy * 0.32,
+    irisRx * 0.12,
+    pupilOffsetX,
+    pupilOffsetY,
+    irisRy * 1.05,
+  );
+  irisGrad.addColorStop(0, '#ffffff');
+  irisGrad.addColorStop(0.22, eyeColor);
+  irisGrad.addColorStop(0.75, eyeColor);
+  irisGrad.addColorStop(1, '#261438');
+
+  ctx.beginPath();
+  ctx.ellipse(pupilOffsetX, pupilOffsetY, irisRx, irisRy, 0, 0, Math.PI * 2);
+  ctx.fillStyle = irisGrad;
+  ctx.fill();
+
+  // Deep glossy pupil
+  const pScale = expression === 'surprised' ? 0.36 : 0.52;
+  ctx.beginPath();
+  ctx.ellipse(pupilOffsetX, pupilOffsetY, irisRx * pScale, irisRy * pScale, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#1b0f2b';
+  ctx.fill();
+
+  // Warm lower luminous bounce crescent inside iris
+  ctx.beginPath();
+  ctx.arc(pupilOffsetX, pupilOffsetY + irisRy * 0.28, irisRx * 0.46, 0.15 * Math.PI, 0.85 * Math.PI);
+  ctx.strokeStyle = 'rgba(255, 248, 232, 0.62)';
+  ctx.lineWidth = Math.max(2.2, rx * 0.14);
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // Primary large glossy catchlight (upper-left)
+  ctx.beginPath();
+  ctx.ellipse(
+    pupilOffsetX - irisRx * 0.34,
+    pupilOffsetY - irisRy * 0.34,
+    irisRx * 0.32,
+    irisRy * 0.25,
+    -0.3,
+    0,
+    Math.PI * 2,
+  );
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+  ctx.fill();
+
+  // Secondary pinpoint catchlight (lower-right)
+  ctx.beginPath();
+  ctx.arc(pupilOffsetX + irisRx * 0.32, pupilOffsetY + irisRy * 0.28, irisRx * 0.13, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
+  ctx.fill();
+
+  // Sleepy half-closed eyelid
+  if (expression === 'sleepy') {
+    ctx.fillStyle = 'rgba(235, 224, 240, 0.92)';
+    ctx.fillRect(-rx * 1.2, -ry * 1.2, rx * 2.4, ry * 1.12);
+    ctx.beginPath();
+    ctx.moveTo(-rx, -ry * 0.08);
+    ctx.quadraticCurveTo(0, ry * 0.06, rx, -ry * 0.08);
+    ctx.strokeStyle = lashColor;
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+  }
+
+  ctx.restore();
+
+  // Soft curved painterly upper eyelash arc
+  ctx.beginPath();
+  ctx.ellipse(0, -1, rx * 1.03, ry * 1.02, 0, Math.PI * 1.06, Math.PI * 1.94);
+  ctx.strokeStyle = lashColor;
+  ctx.lineWidth = Math.max(3.6, rx * 0.19);
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // Delicate outer lash wing on near eye
+  if (isNear) {
+    ctx.beginPath();
+    ctx.moveTo(-rx * 0.92, -ry * 0.34);
+    ctx.quadraticCurveTo(-rx * 1.18, -ry * 0.48, -rx * 1.26, -ry * 0.68);
+    ctx.lineWidth = Math.max(2.6, rx * 0.13);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawPainterlyMouth(
+  ctx: CanvasRenderingContext2D,
+  face: FaceAnchorConfig,
+  expression: UnicornExpression,
+): void {
+  const { mouthX: mx, mouthY: my, mouthScale: s, lashColor, hasBaseSmile } = face;
+  ctx.save();
+  ctx.translate(mx, my);
+  ctx.scale(s, s);
+  ctx.strokeStyle = lashColor;
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  if (expression === 'delighted' || expression === 'giggling') {
+    ctx.beginPath();
+    ctx.moveTo(-18, -2);
+    ctx.quadraticCurveTo(0, 22, 18, -2);
+    ctx.quadraticCurveTo(0, 5, -18, -2);
+    ctx.closePath();
+    ctx.fillStyle = '#e56f8e';
+    ctx.fill();
+    ctx.stroke();
+
+    // Soft pink tongue highlight
+    ctx.beginPath();
+    ctx.ellipse(0, 9, 8.5, 4.5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff9eb8';
+    ctx.fill();
+  } else if (expression === 'silly') {
+    ctx.beginPath();
+    ctx.moveTo(-16, -2);
+    ctx.quadraticCurveTo(0, 8, 16, -2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(2, 10, 7.5, 9.5, 0.1, 0, Math.PI * 2);
+    ctx.fillStyle = '#ff7da6';
+    ctx.fill();
+    ctx.stroke();
+  } else if (expression === 'surprised') {
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 8.5, 10.5, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#e86f92';
+    ctx.fill();
+    ctx.stroke();
+  } else if (expression === 'shivering') {
+    ctx.beginPath();
+    ctx.moveTo(-15, 2);
+    ctx.quadraticCurveTo(-8, -4, 0, 2);
+    ctx.quadraticCurveTo(8, 8, 15, 2);
+    ctx.stroke();
+  } else if (!hasBaseSmile) {
+    if (expression === 'sleepy') {
+      ctx.beginPath();
+      ctx.moveTo(-10, 2);
+      ctx.quadraticCurveTo(0, 5, 10, 1);
+      ctx.stroke();
+    } else {
+      // Gentle warm storybook smile
+      ctx.beginPath();
+      ctx.moveTo(-15, -2);
+      ctx.quadraticCurveTo(0, 12, 15, -3);
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
+}
+
+function buildExpressionTexture(
+  scene: Phaser.Scene,
+  key: string,
+  face: FaceAnchorConfig,
+  eyeColor: string,
+  expression: UnicornExpression,
+): string {
+  if (scene.textures.exists(key)) {
+    scene.textures.remove(key);
+  }
+  const scale = 2;
+  const tex = scene.textures.createCanvas(key, face.width * scale, face.height * scale);
+  if (!tex) return key;
+
+  const ctx = tex.getContext();
+  ctx.save();
+  ctx.scale(scale, scale);
+
+  drawPainterlyEye(
+    ctx,
+    face.nearEye.cx,
+    face.nearEye.cy,
+    face.nearEye.rx,
+    face.nearEye.ry,
+    face.nearEye.tiltRad ?? 0,
+    eyeColor,
+    face.lashColor,
+    face.closedLashColor,
+    expression,
+    true,
+  );
+  drawPainterlyEye(
+    ctx,
+    face.farEye.cx,
+    face.farEye.cy,
+    face.farEye.rx,
+    face.farEye.ry,
+    face.farEye.tiltRad ?? 0,
+    eyeColor,
+    face.lashColor,
+    face.closedLashColor,
+    expression,
+    false,
+  );
+  drawPainterlyMouth(ctx, face, expression);
+
+  ctx.restore();
+  tex.refresh();
+  return key;
+}
+
+/**
+ * Builds the complete painterly layered texture bundle for a pilot character
+ * (Luna, Barnaby, or Mochi), preserving original shading when using default colors
+ * and applying shading-preserving tint compositing when customized in the Salon.
+ */
+export function buildPainterlyTextureBundle(
+  scene: Phaser.Scene,
+  rigId: string,
+  config: SpeciesRigConfig,
+  appearance: AnimalAppearance,
+): PainterlyTextureBundle {
+  const preset = ANIMAL_PRESETS[PILOT_PRESET_ID[config.id]].appearance;
+  const prefix = `${rigId}-pilot-${config.id}`;
+
+  const tintCoat = (src: string, slot: string) =>
+    buildTintedPainterlyPart(
+      scene,
+      src,
+      `${prefix}-${slot}`,
+      appearance.bodyColor,
+      preset.bodyColor,
+      'coat',
+    );
+
+  const tintMane = (src: string, slot: string) =>
+    buildTintedPainterlyPart(
+      scene,
+      src,
+      `${prefix}-${slot}`,
+      appearance.manePrimary,
+      preset.manePrimary,
+      'mane',
+    );
+
+  const tintTail = (src: string, slot: string) =>
+    buildTintedPainterlyPart(
+      scene,
+      src,
+      `${prefix}-${slot}`,
+      appearance.tailPrimary,
+      preset.tailPrimary,
+      config.id === 'luna' ? 'mane' : 'coat',
+    );
+
+  const tintHorn = (src: string, slot: string) =>
+    buildTintedPainterlyPart(
+      scene,
+      src,
+      `${prefix}-${slot}`,
+      appearance.hornColor,
+      preset.hornColor,
+      'horn',
+    );
+
+  // Use character's iconic default eye color unless the player customized eyes in Salon
+  const resolvedEyeColor =
+    normalizeHex(appearance.eyeColor) === normalizeHex(preset.eyeColor)
+      ? config.face.defaultEyeColor
+      : appearance.eyeColor;
+
+  const expressionsList: UnicornExpression[] = [
+    'happy',
+    'blinking',
+    'delighted',
+    'surprised',
+    'enjoying',
+    'sleepy',
+    'giggling',
+    'silly',
+    'shivering',
+  ];
+
+  const expressions = {} as Record<UnicornExpression, string>;
+  for (const expr of expressionsList) {
+    expressions[expr] = buildExpressionTexture(
+      scene,
+      `${prefix}-expr-${expr}`,
+      config.face,
+      resolvedEyeColor,
+      expr,
+    );
+  }
+
+  const hairAccKey = HAIR_ACCESSORY_TEXTURE[appearance.hairAccessory];
+  const neckAccKey = NECK_ACCESSORY_TEXTURE[appearance.neckAccessory];
+  const hornDecKey = HORN_DECORATION_TEXTURE[appearance.hornDecoration];
+
+  return {
+    torso: tintCoat(config.torso.textureKey, 'torso'),
+    tail: tintTail(config.tail.textureKey, 'tail'),
+    farHind: tintCoat(config.limbs.farHind.textureKey, 'far-hind'),
+    farFront: tintCoat(config.limbs.farFront.textureKey, 'far-front'),
+    nearHind: tintCoat(config.limbs.nearHind.textureKey, 'near-hind'),
+    nearFront: tintCoat(config.limbs.nearFront.textureKey, 'near-front'),
+    head: tintCoat(config.head.textureKey, 'head'),
+    earBack: config.earBack ? tintCoat(config.earBack.textureKey, 'ear-back') : undefined,
+    earFront: config.earFront ? tintCoat(config.earFront.textureKey, 'ear-front') : undefined,
+    horn: config.horn ? tintHorn(config.horn.textureKey, 'horn') : undefined,
+    backMane: config.backMane ? tintMane(config.backMane.textureKey, 'back-mane') : undefined,
+    frontMane: config.frontMane ? tintMane(config.frontMane.textureKey, 'front-mane') : undefined,
+    expressions,
+    hairAccessory: hairAccKey && scene.textures.exists(hairAccKey) ? hairAccKey : null,
+    neckAccessory: neckAccKey && scene.textures.exists(neckAccKey) ? neckAccKey : null,
+    hornDecoration: hornDecKey && scene.textures.exists(hornDecKey) ? hornDecKey : null,
+  };
+}
+
+export function getPilotAssetManifest(): Array<{ key: string; path: string }> {
+  const manifest: Array<{ key: string; path: string }> = [
+    // Luna (12 parts)
+    { key: 'char-luna-tail', path: './assets/characters/luna/tail.png' },
+    { key: 'char-luna-torso', path: './assets/characters/luna/torso.png' },
+    { key: 'char-luna-head', path: './assets/characters/luna/head.png' },
+    { key: 'char-luna-back-mane', path: './assets/characters/luna/back-mane.png' },
+    { key: 'char-luna-front-mane', path: './assets/characters/luna/front-mane.png' },
+    { key: 'char-luna-leg-far-hind', path: './assets/characters/luna/leg-far-hind.png' },
+    { key: 'char-luna-leg-far-front', path: './assets/characters/luna/leg-far-front.png' },
+    { key: 'char-luna-leg-near-hind', path: './assets/characters/luna/leg-near-hind.png' },
+    { key: 'char-luna-leg-near-front', path: './assets/characters/luna/leg-near-front.png' },
+    { key: 'char-luna-ear-back', path: './assets/characters/luna/ear-back.png' },
+    { key: 'char-luna-ear-front', path: './assets/characters/luna/ear-front.png' },
+    { key: 'char-luna-horn', path: './assets/characters/luna/horn.png' },
+
+    // Barnaby (7 parts)
+    { key: 'char-barnaby-tail', path: './assets/characters/barnaby/tail.png' },
+    { key: 'char-barnaby-torso', path: './assets/characters/barnaby/torso.png' },
+    { key: 'char-barnaby-head', path: './assets/characters/barnaby/head.png' },
+    { key: 'char-barnaby-arm-far', path: './assets/characters/barnaby/arm-far.png' },
+    { key: 'char-barnaby-leg-far', path: './assets/characters/barnaby/leg-far.png' },
+    { key: 'char-barnaby-leg-near', path: './assets/characters/barnaby/leg-near.png' },
+    { key: 'char-barnaby-arm-near', path: './assets/characters/barnaby/arm-near.png' },
+
+    // Mochi (9 parts)
+    { key: 'char-mochi-tail', path: './assets/characters/mochi/tail.png' },
+    { key: 'char-mochi-torso', path: './assets/characters/mochi/torso.png' },
+    { key: 'char-mochi-head', path: './assets/characters/mochi/head.png' },
+    { key: 'char-mochi-ear-back', path: './assets/characters/mochi/ear-back.png' },
+    { key: 'char-mochi-ear-front', path: './assets/characters/mochi/ear-front.png' },
+    { key: 'char-mochi-arm-far', path: './assets/characters/mochi/arm-far.png' },
+    { key: 'char-mochi-leg-far', path: './assets/characters/mochi/leg-far.png' },
+    { key: 'char-mochi-leg-near', path: './assets/characters/mochi/leg-near.png' },
+    { key: 'char-mochi-arm-near', path: './assets/characters/mochi/arm-near.png' },
+
+    // Shared Painterly Accessories (8 parts)
+    { key: 'acc-flower-crown', path: './assets/characters/accessories/flower-crown.png' },
+    { key: 'acc-butterfly-bow', path: './assets/characters/accessories/butterfly-bow.png' },
+    { key: 'acc-star-clip', path: './assets/characters/accessories/star-clip.png' },
+    { key: 'acc-pearl-ribbon', path: './assets/characters/accessories/pearl-ribbon.png' },
+    { key: 'acc-daisy-garland', path: './assets/characters/accessories/daisy-garland.png' },
+    { key: 'acc-moon-locket', path: './assets/characters/accessories/moon-locket.png' },
+    { key: 'acc-rainbow-ribbon', path: './assets/characters/accessories/rainbow-ribbon.png' },
+    { key: 'acc-horn-charm', path: './assets/characters/accessories/horn-charm.png' },
+  ];
+  return manifest;
+}

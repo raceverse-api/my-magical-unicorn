@@ -7,6 +7,7 @@ import type {
   LevelId,
 } from '@/data/types';
 import { gameEvents } from '@/game/systems/eventBus';
+import { getPilotAssetManifest } from '@/assets/unicorns/painterlySpriteFactory';
 
 export interface PhaserSharedState {
   activeScene: GameSceneId;
@@ -210,6 +211,10 @@ export class BootScene extends Phaser.Scene {
     this.load.image('bg-stable', './assets/backgrounds/cozy-stable.jpg');
     this.load.image('bg-castle', './assets/backgrounds/rainbow-castle.jpg');
     this.load.image('bg-aalsmeer', './assets/backgrounds/aalsmeer-village.jpg');
+
+    for (const asset of getPilotAssetManifest()) {
+      this.load.image(asset.key, asset.path);
+    }
   }
 
   public create(): void {
