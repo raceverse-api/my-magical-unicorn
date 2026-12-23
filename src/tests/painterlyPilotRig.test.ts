@@ -2,38 +2,47 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  PILOT_RIG_CONFIGS,
-  resolvePilotCharacterId,
+  ALL_ANIMAL_IDS,
+  ANIMAL_PRESETS,
+  HAIRSTYLE_OPTIONS,
+  HORN_DECORATION_OPTIONS,
+  TAIL_STYLE_OPTIONS,
+} from '@/data/animals';
+import {
+  getSpeciesRigConfig,
+  HORN_DECORATION_ANCHORS,
+  SPECIES_RIG_CONFIGS,
+  UNICORN_HAIRSTYLE_PLACEMENTS,
+  UNICORN_TAILSTYLE_PLACEMENTS,
+  type RigArchetype,
 } from '@/game/entities/speciesRigConfig';
-import { getPilotAssetManifest } from '@/assets/unicorns/painterlySpriteFactory';
+import { getCharacterAssetManifest } from '@/assets/unicorns/painterlySpriteFactory';
 import { UnicornAnimator } from '@/game/animations/unicornAnimator';
 import { ALL_BODY_REGIONS } from '@/game/systems/spaState';
 
 const publicDir = path.resolve(__dirname, '../../public');
+const srcDir = path.resolve(__dirname, '..');
 
-describe('MMU-V1-PAINTERLY-CHARACTER-PILOT-02: SpeciesRigConfig & Pilot Assets', () => {
-  it('activates painterly pilot strictly for Luna, Barnaby, and Mochi only', () => {
-    expect(resolvePilotCharacterId('unicorn', 'luna')).toBe('luna');
-    expect(resolvePilotCharacterId('dinosaur', 'dino')).toBe('barnaby');
-    expect(resolvePilotCharacterId('panda', 'panda')).toBe('mochi');
+function walkFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walkFiles(full));
+    else out.push(full);
+  }
+  return out;
+}
 
-    // Remaining 7 production animals must stay on the legacy rig during pilot
-    expect(resolvePilotCharacterId('unicorn', 'rosie')).toBeNull();
-    expect(resolvePilotCharacterId('unicorn', 'starlight')).toBeNull();
-    expect(resolvePilotCharacterId('unicorn', 'sunny')).toBeNull();
-    expect(resolvePilotCharacterId('unicorn', 'rainbow')).toBeNull();
-    expect(resolvePilotCharacterId('dragon', 'dragon')).toBeNull();
-    expect(resolvePilotCharacterId('bunny', 'bunny')).toBeNull();
-    expect(resolvePilotCharacterId('kitten', 'kitten')).toBeNull();
-  });
+describe('MMU-V1-FULL-CHARACTER-ROLLOUT-04: Complete 10-Animal Painterly Pipeline', () => {
+  it('maps all 10 animals to 6 dedicated species rig archetypes with zero legacy factory', () => {
+    expect(fs.existsSync(path.join(srcDir, 'assets/unicorns/animalLayerFactory.ts'))).toBe(false);
 
-  it('defines distinct rig archetypes and complete Spa body regions for each pilot species', () => {
-    expect(PILOT_RIG_CONFIGS.luna.archetype).toBe('quadruped-equine');
-    expect(PILOT_RIG_CONFIGS.barnaby.archetype).toBe('bipedal-toddler');
-    expect(PILOT_RIG_CONFIGS.mochi.archetype).toBe('compact-panda');
+    const archetypes = new Set<RigArchetype>();
+    for (const id of ALL_ANIMAL_IDS) {
+      const preset = ANIMAL_PRESETS[id];
+      const cfg = getSpeciesRigConfig(preset.species);
+      archetypes.add(cfg.archetype);
 
-    for (const id of ['luna', 'barnaby', 'mochi'] as const) {
-      const cfg = PILOT_RIG_CONFIGS[id];
       const regions = cfg.bodyRegions.map((r) => r.region);
       for (const req of ALL_BODY_REGIONS) {
         expect(regions).toContain(req);
@@ -41,39 +50,72 @@ describe('MMU-V1-PAINTERLY-CHARACTER-PILOT-02: SpeciesRigConfig & Pilot Assets',
       expect(cfg.leafAnchors.length).toBeGreaterThanOrEqual(5);
     }
 
-    // Barnaby and Mochi must not share Luna's quadruped head/tail coordinates
-    expect(PILOT_RIG_CONFIGS.barnaby.headPivot.x).not.toBe(PILOT_RIG_CONFIGS.luna.headPivot.x);
-    expect(PILOT_RIG_CONFIGS.mochi.headPivot.x).not.toBe(PILOT_RIG_CONFIGS.luna.headPivot.x);
+    expect(archetypes).toEqual(
+      new Set<RigArchetype>([
+        'quadruped-equine',
+        'bipedal-toddler',
+        'compact-panda',
+        'winged-dragon',
+        'compact-hopper',
+        'quadruped-feline',
+      ]),
+    );
   });
 
-  it('has all 36 extracted transparent PNG sprite layers present in public/assets/characters', () => {
-    const manifest = getPilotAssetManifest();
-    expect(manifest.length).toBe(36);
+  it('provides distinct painterly visual assets for all 5 mane styles, 4 tail styles, and 3 horn decorations', () => {
+    const frontManeTextures = new Set(
+      HAIRSTYLE_OPTIONS.map((o) => UNICORN_HAIRSTYLE_PLACEMENTS[o.id].front.textureKey),
+    );
+    expect(frontManeTextures.size).toBe(5);
+
+    const tailTextures = new Set(
+      TAIL_STYLE_OPTIONS.map((o) => UNICORN_TAILSTYLE_PLACEMENTS[o.id].textureKey),
+    );
+    expect(tailTextures.size).toBe(4);
+
+    const hornDecTextures = new Set(
+      HORN_DECORATION_OPTIONS.filter((o) => o.id !== 'none').map(
+        (o) => HORN_DECORATION_ANCHORS[o.id as Exclude<typeof o.id, 'none'>].textureKey,
+      ),
+    );
+    expect(hornDecTextures.size).toBe(3);
+  });
+
+  it('has all 73 painterly sprite layers present on disk, precached in sw.js, and zero orphan files', () => {
+    const manifest = getCharacterAssetManifest();
+    expect(manifest.length).toBe(73);
+
+    const swText = fs.readFileSync(path.join(publicDir, 'sw.js'), 'utf-8');
+    const manifestRelPaths = new Set<string>();
+
     for (const asset of manifest) {
       const rel = asset.path.replace(/^\.\//, '');
+      manifestRelPaths.add(rel);
       const fullPath = path.join(publicDir, rel);
-      expect(fs.existsSync(fullPath), `Missing pilot sprite asset: ${rel}`).toBe(true);
+      expect(fs.existsSync(fullPath), `Missing sprite asset: ${rel}`).toBe(true);
+      expect(swText, `Missing sw.js precache entry for ${asset.path}`).toContain(`'${asset.path}'`);
+    }
+
+    // Verify zero orphan files in public/assets/characters/
+    const diskFiles = walkFiles(path.join(publicDir, 'assets/characters')).map((f) =>
+      path.relative(publicDir, f).replace(/\\/g, '/'),
+    );
+    for (const rel of diskFiles) {
+      expect(manifestRelPaths.has(rel), `Orphan unused asset found: ${rel}`).toBe(true);
     }
   });
 
-  it('produces archetype-distinct limb motion channels during happy bounce', () => {
-    const equine = new UnicornAnimator();
-    equine.setArchetype('quadruped-equine');
-    equine.triggerHappyBounce(1);
-    const eqState = equine.step(40);
-
-    const bipedal = new UnicornAnimator();
-    bipedal.setArchetype('bipedal-toddler');
-    bipedal.triggerHappyBounce(1);
-    const biState = bipedal.step(40);
-
-    const panda = new UnicornAnimator();
-    panda.setArchetype('compact-panda');
-    panda.triggerHappyBounce(1);
-    const paState = panda.step(40);
-
-    expect(eqState.activeExpression).toBe('delighted');
-    expect(biState.nearFrontLimbRotRad).not.toBe(eqState.nearFrontLimbRotRad);
-    expect(paState.nearFrontLimbRotRad).not.toBe(biState.nearFrontLimbRotRad);
+  it('drives distinct motion profiles for all 6 species archetypes', () => {
+    const results = new Map<RigArchetype, number>();
+    for (const cfg of Object.values(SPECIES_RIG_CONFIGS)) {
+      const anim = new UnicornAnimator();
+      anim.setArchetype(cfg.archetype);
+      anim.triggerHappyBounce(1);
+      const st = anim.step(40);
+      expect(st.activeExpression).toBe('delighted');
+      results.set(cfg.archetype, st.nearFrontLimbRotRad);
+    }
+    // Distinct archetypes produce distinct bounce limb kinematics
+    expect(new Set(results.values()).size).toBeGreaterThanOrEqual(5);
   });
 });

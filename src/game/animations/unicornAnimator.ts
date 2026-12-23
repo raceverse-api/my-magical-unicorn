@@ -180,6 +180,24 @@ export class UnicornAnimator {
       farFrontLimbRotRad = -Math.sin(this.elapsedSec * 2.0) * 0.07 - bounceLift * 0.42 - wiggleWave;
       nearHindLimbRotRad = Math.max(0, gaitWave - 0.5) * 0.09 - bounceLift * 0.12;
       farHindLimbRotRad = Math.max(0, -gaitWave - 0.5) * -0.09 + bounceLift * 0.12;
+    } else if (this.archetype === 'winged-dragon') {
+      // Ember: bouncy dragon arm flutter + eager hop
+      nearFrontLimbRotRad = Math.sin(this.elapsedSec * 2.5) * 0.09 - bounceLift * 0.48 + wiggleWave;
+      farFrontLimbRotRad = -Math.sin(this.elapsedSec * 2.5) * 0.09 - bounceLift * 0.42 - wiggleWave;
+      nearHindLimbRotRad = Math.max(0, gaitWave - 0.5) * -0.09 + bounceLift * 0.16;
+      farHindLimbRotRad = Math.max(0, -gaitWave - 0.5) * -0.09 - bounceLift * 0.14;
+    } else if (this.archetype === 'compact-hopper') {
+      // Clover: springy bunny hop with front paw tuck & hind haunch push
+      nearFrontLimbRotRad = Math.sin(this.elapsedSec * 2.3) * 0.05 - bounceLift * 0.36;
+      farFrontLimbRotRad = -Math.sin(this.elapsedSec * 2.3) * 0.05 - bounceLift * 0.32;
+      nearHindLimbRotRad = bounceLift * 0.22;
+      farHindLimbRotRad = bounceLift * 0.18;
+    } else if (this.archetype === 'quadruped-feline') {
+      // Pip: agile feline step & playful pounce
+      nearFrontLimbRotRad = gaitWave * 0.045 - bounceLift * 0.28 + wiggleWave * 0.5;
+      farFrontLimbRotRad = -gaitWave * 0.045 + bounceLift * 0.2 - wiggleWave * 0.5;
+      nearHindLimbRotRad = -gaitWave * 0.04 + bounceLift * 0.18;
+      farHindLimbRotRad = gaitWave * 0.04 - bounceLift * 0.14;
     }
 
     const wiggleX =

@@ -1,8 +1,18 @@
-import type { AnimalId, AnimalSpecies, BodyRegion } from '@/data/types';
+import type {
+  AnimalSpecies,
+  BodyRegion,
+  HairstyleId,
+  HornDecorationId,
+  TailStyleId,
+} from '@/data/types';
 
-export type PilotCharacterId = 'luna' | 'barnaby' | 'mochi';
-
-export type RigArchetype = 'quadruped-equine' | 'bipedal-toddler' | 'compact-panda';
+export type RigArchetype =
+  | 'quadruped-equine'
+  | 'bipedal-toddler'
+  | 'compact-panda'
+  | 'winged-dragon'
+  | 'compact-hopper'
+  | 'quadruped-feline';
 
 export interface PartPlacement {
   textureKey: string;
@@ -31,7 +41,6 @@ export interface EyeSocketSpec {
 }
 
 export interface FaceAnchorConfig {
-  /** Logical overlay canvas size aligned to head sprite */
   width: number;
   height: number;
   nearEye: EyeSocketSpec;
@@ -39,13 +48,9 @@ export interface FaceAnchorConfig {
   mouthX: number;
   mouthY: number;
   mouthScale: number;
-  /** Whether the base head already has a subtle neutral smile (e.g. Barnaby) */
   hasBaseSmile: boolean;
-  /** Lash/brow ink color matching character's painterly palette */
   lashColor: string;
-  /** Closed-eye lash color (e.g. warm cream/dark contrast on panda patches) */
   closedLashColor: string;
-  /** Default iris tint when using preset eye color */
   defaultEyeColor: string;
 }
 
@@ -57,9 +62,10 @@ export interface AccessoryAnchor {
 }
 
 export interface SpeciesRigConfig {
-  id: PilotCharacterId;
   species: AnimalSpecies;
   archetype: RigArchetype;
+  /** Default preset key in ANIMAL_PRESETS used to detect custom recoloring */
+  defaultPresetId: 'luna' | 'dino' | 'panda' | 'dragon' | 'bunny' | 'kitten';
   /** Ground shadow relative to rig root */
   shadow: { x: number; y: number; width: number; height: number; color: number; alpha: number };
   /** Head pivot relative to characterRoot */
@@ -68,7 +74,10 @@ export interface SpeciesRigConfig {
   torso: PartPlacement;
   /** Tail anchored to characterRoot */
   tail: PartPlacement;
-  /** Four independent limb placements (all anchored to characterRoot) */
+  /** Optional dual wings (winged-dragon) */
+  wingBack?: PartPlacement;
+  wingFront?: PartPlacement;
+  /** Four independent limb placements (anchored to characterRoot) */
   limbs: {
     farHind: PartPlacement;
     farFront: PartPlacement;
@@ -79,6 +88,8 @@ export interface SpeciesRigConfig {
   head: PartPlacement;
   earBack?: PartPlacement;
   earFront?: PartPlacement;
+  /** Whether front ear renders behind the head contour (e.g. Mochi panda) */
+  earFrontBehindHead?: boolean;
   horn?: PartPlacement;
   backMane?: PartPlacement;
   frontMane?: PartPlacement;
@@ -106,37 +117,199 @@ export interface SpeciesRigConfig {
     breathAmpY: number;
     headNodAmpY: number;
     tailSwingAmp: number;
-    frontLimbSwingAmp: number;
-    hindLimbSwingAmp: number;
-    bounceArmLiftRad: number;
-    bounceLegLiftY: number;
+    wingFlapAmp?: number;
   };
-}
-
-/**
- * Pilot gate: returns the painterly pilot character ID for Luna, Barnaby, and Mochi only.
- * All other 7 production animals return null and stay on the existing legacy rig.
- */
-export function resolvePilotCharacterId(
-  species: AnimalSpecies,
-  animalId?: AnimalId,
-): PilotCharacterId | null {
-  if (species === 'dinosaur') return 'barnaby';
-  if (species === 'panda') return 'mochi';
-  if (species === 'unicorn' && (!animalId || animalId === 'luna')) {
-    return 'luna';
-  }
-  return null;
 }
 
 const DEG = Math.PI / 180;
 
-export const PILOT_RIG_CONFIGS: Record<PilotCharacterId, SpeciesRigConfig> = {
-  // 1. LUNA — Unicorn (Quadruped Equine Archetype)
-  luna: {
-    id: 'luna',
+/**
+ * Distinct painterly front/back mane transforms for all 5 unicorn hairstyles.
+ */
+export const UNICORN_HAIRSTYLE_PLACEMENTS: Record<
+  HairstyleId,
+  { front: PartPlacement; back: PartPlacement }
+> = {
+  flowing: {
+    front: {
+      textureKey: 'char-luna-front-mane',
+      x: 16,
+      y: -76,
+      scale: 0.48,
+      originX: 0.48,
+      originY: 0.46,
+      baseRotRad: 4 * DEG,
+    },
+    back: {
+      textureKey: 'char-luna-back-mane',
+      x: -38,
+      y: -18,
+      scale: 0.54,
+      originX: 0.65,
+      originY: 0.18,
+      baseRotRad: 0,
+    },
+  },
+  'royal-curls': {
+    front: {
+      textureKey: 'char-luna-front-mane-royal-curls',
+      x: -4,
+      y: -60,
+      scale: 0.45,
+      originX: 0.52,
+      originY: 0.36,
+      baseRotRad: 2 * DEG,
+    },
+    back: {
+      textureKey: 'char-luna-back-mane-braided',
+      x: -38,
+      y: -22,
+      scale: 0.48,
+      originX: 0.62,
+      originY: 0.18,
+      baseRotRad: 0,
+    },
+  },
+  'starlight-fringe': {
+    front: {
+      textureKey: 'char-luna-front-mane-starlight-fringe',
+      x: 2,
+      y: -68,
+      scale: 0.46,
+      originX: 0.5,
+      originY: 0.36,
+      baseRotRad: 4 * DEG,
+    },
+    back: {
+      textureKey: 'char-luna-back-mane',
+      x: -38,
+      y: -18,
+      scale: 0.54,
+      originX: 0.65,
+      originY: 0.18,
+      baseRotRad: 0,
+    },
+  },
+  'braided-crown': {
+    front: {
+      textureKey: 'char-luna-front-mane-braided-crown',
+      x: 4,
+      y: -72,
+      scale: 0.46,
+      originX: 0.5,
+      originY: 0.38,
+      baseRotRad: 3 * DEG,
+    },
+    back: {
+      textureKey: 'char-luna-back-mane-braided',
+      x: -38,
+      y: -22,
+      scale: 0.48,
+      originX: 0.62,
+      originY: 0.18,
+      baseRotRad: 0,
+    },
+  },
+  'twinkle-waves': {
+    front: {
+      textureKey: 'char-luna-front-mane-twinkle-waves',
+      x: -10,
+      y: -66,
+      scale: 0.48,
+      originX: 0.62,
+      originY: 0.24,
+      baseRotRad: 6 * DEG,
+    },
+    back: {
+      textureKey: 'char-luna-back-mane',
+      x: -38,
+      y: -18,
+      scale: 0.56,
+      originX: 0.65,
+      originY: 0.18,
+      baseRotRad: 0,
+    },
+  },
+};
+
+/**
+ * Distinct painterly tail transforms for all 4 unicorn tail styles.
+ */
+export const UNICORN_TAILSTYLE_PLACEMENTS: Record<TailStyleId, PartPlacement> = {
+  flowing: {
+    textureKey: 'char-luna-tail',
+    x: -82,
+    y: 8,
+    scale: 0.56,
+    originX: 0.85,
+    originY: 0.16,
+    baseRotRad: 0,
+  },
+  fluffy: {
+    textureKey: 'char-luna-tail-fluffy',
+    x: -80,
+    y: 6,
+    scale: 0.52,
+    originX: 0.86,
+    originY: 0.18,
+    baseRotRad: 0,
+  },
+  ribbon: {
+    textureKey: 'char-luna-tail-ribbon',
+    x: -80,
+    y: 6,
+    scale: 0.52,
+    originX: 0.86,
+    originY: 0.2,
+    baseRotRad: 0,
+  },
+  sparkle: {
+    textureKey: 'char-luna-tail-sparkle',
+    x: -82,
+    y: 8,
+    scale: 0.52,
+    originX: 0.86,
+    originY: 0.18,
+    baseRotRad: 0,
+  },
+};
+
+/**
+ * Distinct placement offsets for all 3 horn decorations on unicorn horns.
+ */
+export const HORN_DECORATION_ANCHORS: Record<
+  Exclude<HornDecorationId, 'none'>,
+  { textureKey: string; x: number; y: number; scale: number; rotRad: number }
+> = {
+  'star-ring': {
+    textureKey: 'acc-horn-star-ring',
+    x: 34,
+    y: -96,
+    scale: 0.34,
+    rotRad: 14 * DEG,
+  },
+  'golden-swirl': {
+    textureKey: 'acc-horn-charm',
+    x: 38,
+    y: -102,
+    scale: 0.36,
+    rotRad: 20 * DEG,
+  },
+  'crystal-sparkle': {
+    textureKey: 'acc-horn-crystal-sparkle',
+    x: 24,
+    y: -86,
+    scale: 0.34,
+    rotRad: 8 * DEG,
+  },
+};
+
+export const SPECIES_RIG_CONFIGS: Record<AnimalSpecies, SpeciesRigConfig> = {
+  // 1. UNICORN — Luna, Rosie, Starlight, Sunny, Rainbow (Quadruped Equine)
+  unicorn: {
     species: 'unicorn',
     archetype: 'quadruped-equine',
+    defaultPresetId: 'luna',
     shadow: { x: -5, y: 147, width: 224, height: 40, color: 0x4b355e, alpha: 0.24 },
     headPivot: { x: 64, y: -56 },
     torso: {
@@ -148,15 +321,7 @@ export const PILOT_RIG_CONFIGS: Record<PilotCharacterId, SpeciesRigConfig> = {
       originY: 0.5,
       baseRotRad: 0,
     },
-    tail: {
-      textureKey: 'char-luna-tail',
-      x: -82,
-      y: 8,
-      scale: 0.56,
-      originX: 0.85,
-      originY: 0.16,
-      baseRotRad: 0,
-    },
+    tail: UNICORN_TAILSTYLE_PLACEMENTS.flowing,
     limbs: {
       farHind: {
         textureKey: 'char-luna-leg-far-hind',
@@ -195,7 +360,6 @@ export const PILOT_RIG_CONFIGS: Record<PilotCharacterId, SpeciesRigConfig> = {
         baseRotRad: 0,
       },
     },
-    // Relative to headPivot (64, -56)
     head: {
       textureKey: 'char-luna-head',
       x: 6,
@@ -205,15 +369,7 @@ export const PILOT_RIG_CONFIGS: Record<PilotCharacterId, SpeciesRigConfig> = {
       originY: 0.62,
       baseRotRad: 0,
     },
-    backMane: {
-      textureKey: 'char-luna-back-mane',
-      x: -38,
-      y: -18,
-      scale: 0.54,
-      originX: 0.65,
-      originY: 0.18,
-      baseRotRad: 0,
-    },
+    backMane: UNICORN_HAIRSTYLE_PLACEMENTS.flowing.back,
     earBack: {
       textureKey: 'char-luna-ear-back',
       x: 22,
@@ -241,17 +397,8 @@ export const PILOT_RIG_CONFIGS: Record<PilotCharacterId, SpeciesRigConfig> = {
       originY: 0.88,
       baseRotRad: 4 * DEG,
     },
-    frontMane: {
-      textureKey: 'char-luna-front-mane',
-      x: 16,
-      y: -76,
-      scale: 0.48,
-      originX: 0.48,
-      originY: 0.46,
-      baseRotRad: 4 * DEG,
-    },
+    frontMane: UNICORN_HAIRSTYLE_PLACEMENTS.flowing.front,
     faceOverlayOffset: { x: 6, y: -18, scale: 0.6 },
-    // Coordinates in head.png pixel space (200 x 241), origin (0.46, 0.62)
     face: {
       width: 200,
       height: 241,
@@ -288,22 +435,14 @@ export const PILOT_RIG_CONFIGS: Record<PilotCharacterId, SpeciesRigConfig> = {
       { dx: 66, dy: -66, rot: 0.5 },
       { dx: -44, dy: 28, rot: 0.15 },
     ],
-    motion: {
-      breathAmpY: 2.5,
-      headNodAmpY: 2.2,
-      tailSwingAmp: 0.11,
-      frontLimbSwingAmp: 0.1,
-      hindLimbSwingAmp: 0.09,
-      bounceArmLiftRad: -0.28,
-      bounceLegLiftY: 0.16,
-    },
+    motion: { breathAmpY: 2.5, headNodAmpY: 2.2, tailSwingAmp: 0.11 },
   },
 
-  // 2. BARNABY — Baby Dinosaur (Bipedal Toddler Archetype)
-  barnaby: {
-    id: 'barnaby',
+  // 2. BABY DINOSAUR — Barnaby (Bipedal Toddler)
+  dinosaur: {
     species: 'dinosaur',
     archetype: 'bipedal-toddler',
+    defaultPresetId: 'dino',
     shadow: { x: -4, y: 148, width: 214, height: 42, color: 0x32472b, alpha: 0.25 },
     headPivot: { x: 24, y: -30 },
     torso: {
@@ -362,7 +501,6 @@ export const PILOT_RIG_CONFIGS: Record<PilotCharacterId, SpeciesRigConfig> = {
         baseRotRad: 4 * DEG,
       },
     },
-    // Relative to headPivot (24, -30)
     head: {
       textureKey: 'char-barnaby-head',
       x: 2,
@@ -373,7 +511,6 @@ export const PILOT_RIG_CONFIGS: Record<PilotCharacterId, SpeciesRigConfig> = {
       baseRotRad: 0,
     },
     faceOverlayOffset: { x: 2, y: -30, scale: 0.5 },
-    // Coordinates in barnaby/head.png pixel space (312 x 324), origin (0.42, 0.72)
     face: {
       width: 312,
       height: 324,
@@ -393,7 +530,6 @@ export const PILOT_RIG_CONFIGS: Record<PilotCharacterId, SpeciesRigConfig> = {
     },
     bodyRegions: [
       { region: 'head', x: 38, y: -88, rx: 76, ry: 66 },
-      // Dorsal crest & crown plates map to 'mane' for Spa brushing
       { region: 'mane', x: -16, y: -92, rx: 64, ry: 68 },
       { region: 'neck', x: 16, y: -22, rx: 52, ry: 38 },
       { region: 'body', x: 0, y: 34, rx: 74, ry: 66 },
@@ -410,22 +546,14 @@ export const PILOT_RIG_CONFIGS: Record<PilotCharacterId, SpeciesRigConfig> = {
       { dx: 54, dy: -82, rot: 0.45 },
       { dx: 24, dy: 52, rot: 0.2 },
     ],
-    motion: {
-      breathAmpY: 3.0,
-      headNodAmpY: 2.6,
-      tailSwingAmp: 0.14,
-      frontLimbSwingAmp: 0.16,
-      hindLimbSwingAmp: 0.08,
-      bounceArmLiftRad: -0.52,
-      bounceLegLiftY: 0.14,
-    },
+    motion: { breathAmpY: 3.0, headNodAmpY: 2.6, tailSwingAmp: 0.14 },
   },
 
-  // 3. MOCHI — Baby Panda (Compact Toddler Panda Archetype)
-  mochi: {
-    id: 'mochi',
+  // 3. PANDA — Mochi (Compact Toddler Panda)
+  panda: {
     species: 'panda',
     archetype: 'compact-panda',
+    defaultPresetId: 'panda',
     shadow: { x: -2, y: 146, width: 196, height: 40, color: 0x3b3048, alpha: 0.25 },
     headPivot: { x: 6, y: -26 },
     torso: {
@@ -484,7 +612,6 @@ export const PILOT_RIG_CONFIGS: Record<PilotCharacterId, SpeciesRigConfig> = {
         baseRotRad: 4 * DEG,
       },
     },
-    // Relative to headPivot (6, -26)
     head: {
       textureKey: 'char-mochi-head',
       x: 2,
@@ -512,8 +639,8 @@ export const PILOT_RIG_CONFIGS: Record<PilotCharacterId, SpeciesRigConfig> = {
       originY: 0.75,
       baseRotRad: 0,
     },
+    earFrontBehindHead: true,
     faceOverlayOffset: { x: 2, y: -32, scale: 0.54 },
-    // Coordinates in mochi/head.png pixel space (283 x 304), origin (0.5, 0.64)
     face: {
       width: 283,
       height: 304,
@@ -533,12 +660,11 @@ export const PILOT_RIG_CONFIGS: Record<PilotCharacterId, SpeciesRigConfig> = {
     },
     bodyRegions: [
       { region: 'head', x: 10, y: -74, rx: 74, ry: 68 },
-      // Fluffy head crown & ears map to 'mane' for Spa brushing
       { region: 'mane', x: 4, y: -116, rx: 68, ry: 44 },
       { region: 'neck', x: 6, y: -12, rx: 56, ry: 34 },
       { region: 'body', x: 0, y: 42, rx: 78, ry: 64 },
       { region: 'legs', x: -4, y: 112, rx: 74, ry: 44 },
-      { region: 'tail', x: -72, y: 80, rx: 38, ry: 36 },
+      { region: 'tail', x: -64, y: 80, rx: 42, ry: 36 },
     ],
     noseHit: { x: 34, y: -62, r: 32 },
     bellyHit: { x: 4, y: 50, rx: 56, ry: 46 },
@@ -546,18 +672,408 @@ export const PILOT_RIG_CONFIGS: Record<PilotCharacterId, SpeciesRigConfig> = {
     leafAnchors: [
       { dx: -16, dy: -118, rot: -0.3 },
       { dx: 12, dy: 28, rot: 0.25 },
-      { dx: -64, dy: 72, rot: -0.5 },
+      { dx: -60, dy: 72, rot: -0.5 },
       { dx: 48, dy: -74, rot: 0.4 },
       { dx: -26, dy: 54, rot: 0.15 },
     ],
-    motion: {
-      breathAmpY: 2.8,
-      headNodAmpY: 2.4,
-      tailSwingAmp: 0.16,
-      frontLimbSwingAmp: 0.14,
-      hindLimbSwingAmp: 0.08,
-      bounceArmLiftRad: -0.45,
-      bounceLegLiftY: 0.14,
+    motion: { breathAmpY: 2.8, headNodAmpY: 2.4, tailSwingAmp: 0.16 },
+  },
+
+  // 4. BABY DRAGON — Ember (Winged Dragon Archetype)
+  dragon: {
+    species: 'dragon',
+    archetype: 'winged-dragon',
+    defaultPresetId: 'dragon',
+    shadow: { x: -4, y: 146, width: 208, height: 40, color: 0x452d6e, alpha: 0.25 },
+    headPivot: { x: 20, y: -34 },
+    torso: {
+      textureKey: 'char-ember-torso',
+      x: 2,
+      y: 24,
+      scale: 0.48,
+      originX: 0.5,
+      originY: 0.5,
+      baseRotRad: 0,
     },
+    tail: {
+      textureKey: 'char-ember-tail',
+      x: -44,
+      y: 56,
+      scale: 0.48,
+      originX: 0.86,
+      originY: 0.72,
+      baseRotRad: 0,
+    },
+    wingBack: {
+      textureKey: 'char-ember-wing-back',
+      x: -8,
+      y: -26,
+      scale: 0.5,
+      originX: 0.88,
+      originY: 0.78,
+      baseRotRad: -12 * DEG,
+    },
+    wingFront: {
+      textureKey: 'char-ember-wing-front',
+      x: -22,
+      y: -18,
+      scale: 0.54,
+      originX: 0.88,
+      originY: 0.78,
+      baseRotRad: 4 * DEG,
+    },
+    limbs: {
+      farFront: {
+        textureKey: 'char-ember-arm-far',
+        x: 40,
+        y: 24,
+        scale: 0.4,
+        originX: 0.3,
+        originY: 0.18,
+        baseRotRad: -10 * DEG,
+      },
+      farHind: {
+        textureKey: 'char-ember-leg-far',
+        x: 26,
+        y: 62,
+        scale: 0.46,
+        originX: 0.48,
+        originY: 0.24,
+        baseRotRad: 0,
+      },
+      nearHind: {
+        textureKey: 'char-ember-leg-near',
+        x: -28,
+        y: 64,
+        scale: 0.47,
+        originX: 0.48,
+        originY: 0.24,
+        baseRotRad: 0,
+      },
+      nearFront: {
+        textureKey: 'char-ember-arm-near',
+        x: 6,
+        y: 18,
+        scale: 0.42,
+        originX: 0.26,
+        originY: 0.18,
+        baseRotRad: 6 * DEG,
+      },
+    },
+    head: {
+      textureKey: 'char-ember-head',
+      x: 4,
+      y: -30,
+      scale: 0.5,
+      originX: 0.52,
+      originY: 0.74,
+      baseRotRad: 0,
+    },
+    faceOverlayOffset: { x: 4, y: -30, scale: 0.5 },
+    // Coordinates in ember/head.png pixel space (262 x 306), origin (0.52, 0.74)
+    face: {
+      width: 262,
+      height: 306,
+      nearEye: { cx: 146, cy: 148, rx: 21, ry: 25, tiltRad: -0.05 },
+      farEye: { cx: 222, cy: 142, rx: 13, ry: 19, tiltRad: 0.06 },
+      mouthX: 204,
+      mouthY: 222,
+      mouthScale: 1.05,
+      hasBaseSmile: false,
+      lashColor: '#4c2c6b',
+      closedLashColor: '#4c2c6b',
+      defaultEyeColor: '#ff8a3d',
+    },
+    accessories: {
+      hair: { x: 4, y: -110, scale: 0.42, rotRad: 0.04 },
+      neck: { x: 18, y: -16, scale: 0.38, rotRad: 0.04 },
+    },
+    bodyRegions: [
+      { region: 'head', x: 28, y: -90, rx: 72, ry: 64 },
+      { region: 'mane', x: -16, y: -116, rx: 64, ry: 48 },
+      { region: 'neck', x: 18, y: -24, rx: 46, ry: 36 },
+      { region: 'body', x: 0, y: 34, rx: 68, ry: 64 },
+      { region: 'legs', x: 0, y: 106, rx: 68, ry: 46 },
+      { region: 'tail', x: -96, y: 44, rx: 68, ry: 52 },
+    ],
+    noseHit: { x: 64, y: -82, r: 34 },
+    bellyHit: { x: 20, y: 40, rx: 46, ry: 48 },
+    mouthAnchor: { x: 58, y: -62 },
+    leafAnchors: [
+      { dx: -44, dy: -62, rot: -0.4 },
+      { dx: -12, dy: 24, rot: 0.3 },
+      { dx: -102, dy: 34, rot: -0.55 },
+      { dx: 42, dy: -94, rot: 0.45 },
+      { dx: 18, dy: 52, rot: 0.15 },
+    ],
+    motion: { breathAmpY: 2.8, headNodAmpY: 2.4, tailSwingAmp: 0.15, wingFlapAmp: 0.22 },
+  },
+
+  // 5. BUNNY — Clover (Compact Hopper Archetype)
+  bunny: {
+    species: 'bunny',
+    archetype: 'compact-hopper',
+    defaultPresetId: 'bunny',
+    shadow: { x: -2, y: 132, width: 204, height: 38, color: 0x5c463c, alpha: 0.24 },
+    headPivot: { x: 38, y: -14 },
+    torso: {
+      textureKey: 'char-clover-torso',
+      x: -14,
+      y: 34,
+      scale: 0.56,
+      originX: 0.5,
+      originY: 0.5,
+      baseRotRad: 0,
+    },
+    tail: {
+      textureKey: 'char-clover-tail',
+      x: -92,
+      y: 44,
+      scale: 0.48,
+      originX: 0.8,
+      originY: 0.55,
+      baseRotRad: 0,
+    },
+    limbs: {
+      farHind: {
+        textureKey: 'char-clover-leg-far-hind',
+        x: -36,
+        y: 48,
+        scale: 0.44,
+        originX: 0.45,
+        originY: 0.3,
+        baseRotRad: 0,
+      },
+      farFront: {
+        textureKey: 'char-clover-leg-far-front',
+        x: 50,
+        y: 56,
+        scale: 0.42,
+        originX: 0.48,
+        originY: 0.2,
+        baseRotRad: 0,
+      },
+      nearHind: {
+        textureKey: 'char-clover-leg-near-hind',
+        x: -54,
+        y: 52,
+        scale: 0.48,
+        originX: 0.45,
+        originY: 0.3,
+        baseRotRad: 0,
+      },
+      nearFront: {
+        textureKey: 'char-clover-leg-near-front',
+        x: 28,
+        y: 62,
+        scale: 0.45,
+        originX: 0.48,
+        originY: 0.2,
+        baseRotRad: 0,
+      },
+    },
+    // Relative to headPivot (38, -14)
+    head: {
+      textureKey: 'char-clover-head',
+      x: 6,
+      y: -28,
+      scale: 0.52,
+      originX: 0.5,
+      originY: 0.62,
+      baseRotRad: 0,
+    },
+    earBack: {
+      textureKey: 'char-clover-ear-back',
+      x: 24,
+      y: -82,
+      scale: 0.48,
+      originX: 0.32,
+      originY: 0.88,
+      baseRotRad: 10 * DEG,
+    },
+    earFront: {
+      textureKey: 'char-clover-ear-front',
+      x: -24,
+      y: -78,
+      scale: 0.5,
+      originX: 0.68,
+      originY: 0.88,
+      baseRotRad: -12 * DEG,
+    },
+    earFrontBehindHead: false,
+    faceOverlayOffset: { x: 6, y: -28, scale: 0.52 },
+    // Coordinates in clover/head.png pixel space (279 x 262), origin (0.5, 0.62)
+    face: {
+      width: 279,
+      height: 262,
+      nearEye: { cx: 126, cy: 124, rx: 22, ry: 25, tiltRad: -0.05 },
+      farEye: { cx: 212, cy: 120, rx: 14, ry: 20, tiltRad: 0.06 },
+      mouthX: 186,
+      mouthY: 188,
+      mouthScale: 0.92,
+      hasBaseSmile: false,
+      lashColor: '#593d3b',
+      closedLashColor: '#593d3b',
+      defaultEyeColor: '#8a5fd6',
+    },
+    accessories: {
+      hair: { x: 0, y: -102, scale: 0.42, rotRad: 0.04 },
+      neck: { x: 32, y: 12, scale: 0.4, rotRad: 0.08 },
+    },
+    bodyRegions: [
+      { region: 'head', x: 46, y: -56, rx: 72, ry: 62 },
+      { region: 'mane', x: 4, y: -130, rx: 64, ry: 60 },
+      { region: 'neck', x: 26, y: 4, rx: 48, ry: 34 },
+      { region: 'body', x: -16, y: 38, rx: 84, ry: 58 },
+      { region: 'legs', x: -6, y: 102, rx: 86, ry: 40 },
+      { region: 'tail', x: -106, y: 44, rx: 46, ry: 44 },
+    ],
+    noseHit: { x: 74, y: -44, r: 34 },
+    bellyHit: { x: -4, y: 56, rx: 58, ry: 40 },
+    mouthAnchor: { x: 70, y: -30 },
+    leafAnchors: [
+      { dx: 4, dy: -132, rot: -0.35 },
+      { dx: -18, dy: 24, rot: 0.3 },
+      { dx: -102, dy: 38, rot: -0.5 },
+      { dx: 58, dy: -66, rot: 0.4 },
+      { dx: -46, dy: 68, rot: 0.15 },
+    ],
+    motion: { breathAmpY: 2.6, headNodAmpY: 2.4, tailSwingAmp: 0.18 },
+  },
+
+  // 6. MAGICAL KITTEN — Pip (Quadruped Feline Archetype)
+  kitten: {
+    species: 'kitten',
+    archetype: 'quadruped-feline',
+    defaultPresetId: 'kitten',
+    shadow: { x: -2, y: 136, width: 212, height: 38, color: 0x634535, alpha: 0.24 },
+    headPivot: { x: 52, y: -24 },
+    torso: {
+      textureKey: 'char-pip-torso',
+      x: -12,
+      y: 18,
+      scale: 0.54,
+      originX: 0.5,
+      originY: 0.5,
+      baseRotRad: 0,
+    },
+    tail: {
+      textureKey: 'char-pip-tail',
+      x: -82,
+      y: 16,
+      scale: 0.52,
+      originX: 0.8,
+      originY: 0.88,
+      baseRotRad: -6 * DEG,
+    },
+    limbs: {
+      farHind: {
+        textureKey: 'char-pip-leg-far-hind',
+        x: -48,
+        y: 44,
+        scale: 0.44,
+        originX: 0.48,
+        originY: 0.2,
+        baseRotRad: 0,
+      },
+      farFront: {
+        textureKey: 'char-pip-leg-far-front',
+        x: 44,
+        y: 46,
+        scale: 0.44,
+        originX: 0.48,
+        originY: 0.16,
+        baseRotRad: 0,
+      },
+      nearHind: {
+        textureKey: 'char-pip-leg-near-hind',
+        x: -68,
+        y: 46,
+        scale: 0.46,
+        originX: 0.48,
+        originY: 0.2,
+        baseRotRad: 0,
+      },
+      nearFront: {
+        textureKey: 'char-pip-leg-near-front',
+        x: 20,
+        y: 48,
+        scale: 0.46,
+        originX: 0.48,
+        originY: 0.16,
+        baseRotRad: 0,
+      },
+    },
+    // Relative to headPivot (52, -24)
+    head: {
+      textureKey: 'char-pip-head',
+      x: 6,
+      y: -26,
+      scale: 0.54,
+      originX: 0.5,
+      originY: 0.64,
+      baseRotRad: 0,
+    },
+    earBack: {
+      textureKey: 'char-pip-ear-back',
+      x: 34,
+      y: -62,
+      scale: 0.48,
+      originX: 0.32,
+      originY: 0.82,
+      baseRotRad: 10 * DEG,
+    },
+    earFront: {
+      textureKey: 'char-pip-ear-front',
+      x: -26,
+      y: -62,
+      scale: 0.5,
+      originX: 0.68,
+      originY: 0.82,
+      baseRotRad: -10 * DEG,
+    },
+    earFrontBehindHead: false,
+    faceOverlayOffset: { x: 6, y: -26, scale: 0.54 },
+    // Coordinates in pip/head.png pixel space (255 x 263), origin (0.5, 0.64)
+    face: {
+      width: 255,
+      height: 263,
+      nearEye: { cx: 118, cy: 132, rx: 21, ry: 23, tiltRad: -0.04 },
+      farEye: { cx: 204, cy: 126, rx: 14, ry: 19, tiltRad: 0.05 },
+      mouthX: 174,
+      mouthY: 184,
+      mouthScale: 0.9,
+      hasBaseSmile: true,
+      lashColor: '#59372a',
+      closedLashColor: '#59372a',
+      defaultEyeColor: '#32b8b8',
+    },
+    accessories: {
+      hair: { x: 4, y: -96, scale: 0.4, rotRad: 0.04 },
+      neck: { x: 38, y: -4, scale: 0.38, rotRad: 0.1 },
+    },
+    bodyRegions: [
+      { region: 'head', x: 58, y: -64, rx: 72, ry: 64 },
+      { region: 'mane', x: 52, y: -112, rx: 64, ry: 42 },
+      { region: 'neck', x: 32, y: -8, rx: 46, ry: 34 },
+      { region: 'body', x: -16, y: 24, rx: 84, ry: 54 },
+      { region: 'legs', x: 18, y: 98, rx: 92, ry: 48 },
+      { region: 'tail', x: -108, y: -32, rx: 52, ry: 78 },
+    ],
+    noseHit: { x: 84, y: -56, r: 32 },
+    bellyHit: { x: -12, y: 42, rx: 56, ry: 36 },
+    mouthAnchor: { x: 80, y: -42 },
+    leafAnchors: [
+      { dx: 36, dy: -112, rot: -0.3 },
+      { dx: -16, dy: 12, rot: 0.35 },
+      { dx: -112, dy: -36, rot: -0.55 },
+      { dx: 66, dy: -70, rot: 0.45 },
+      { dx: -48, dy: 34, rot: 0.2 },
+    ],
+    motion: { breathAmpY: 2.3, headNodAmpY: 2.0, tailSwingAmp: 0.14 },
   },
 };
+
+export function getSpeciesRigConfig(species: AnimalSpecies): SpeciesRigConfig {
+  return SPECIES_RIG_CONFIGS[species];
+}

@@ -1,23 +1,17 @@
 import Phaser from 'phaser';
 import type {
   AnimalAppearance,
-  AnimalId,
   AnimalSpecies,
   BodyRegion,
   UnicornExpression,
 } from '@/data/types';
 import {
-  buildAnimalTextureSet,
-  type AnimalTextureSet,
-} from '@/assets/unicorns/animalLayerFactory';
-import {
   buildPainterlyTextureBundle,
-  hasPilotTexturesLoaded,
   type PainterlyTextureBundle,
 } from '@/assets/unicorns/painterlySpriteFactory';
 import {
-  PILOT_RIG_CONFIGS,
-  resolvePilotCharacterId,
+  getSpeciesRigConfig,
+  SPECIES_RIG_CONFIGS,
   type PartPlacement,
   type RegionHitEllipse,
   type SpeciesRigConfig,
@@ -25,10 +19,6 @@ import {
 import { UnicornAnimator } from '@/game/animations/unicornAnimator';
 
 export type { RegionHitEllipse };
-
-interface SharedStateLike {
-  animalId?: AnimalId;
-}
 
 export class AnimalRig extends Phaser.GameObjects.Container {
   private animator = new UnicornAnimator();
@@ -39,36 +29,17 @@ export class AnimalRig extends Phaser.GameObjects.Container {
   private groundShadow: Phaser.GameObjects.Ellipse;
   private characterRoot: Phaser.GameObjects.Container;
 
-  // Mode toggle: painterly modular layered rig (pilot: Luna, Barnaby, Mochi) vs legacy procedural rig
-  private pilotConfig: SpeciesRigConfig | null = null;
-  private pilotBundle: PainterlyTextureBundle | null = null;
-  private legacyTextures: AnimalTextureSet | null = null;
+  private rigConfig: SpeciesRigConfig;
+  private bundle: PainterlyTextureBundle | null = null;
+  private ownedDynamicKeys: string[] = [];
 
-  // Legacy procedural layers
-  private legacyGroup: Phaser.GameObjects.Container | null = null;
+  private rigGroup: Phaser.GameObjects.Container | null = null;
   private torsoGroup: Phaser.GameObjects.Container | null = null;
   private headPivot: Phaser.GameObjects.Container | null = null;
-  private tailImg: Phaser.GameObjects.Image | null = null;
-  private wingImg: Phaser.GameObjects.Image | null = null;
-  private backLegsImg: Phaser.GameObjects.Image | null = null;
-  private bodyImg: Phaser.GameObjects.Image | null = null;
-  private frontLegsImg: Phaser.GameObjects.Image | null = null;
-  private neckAccessoryImg: Phaser.GameObjects.Image | null = null;
-  private backManeImg: Phaser.GameObjects.Image | null = null;
-  private earBackImg: Phaser.GameObjects.Image | null = null;
-  private headImg: Phaser.GameObjects.Image | null = null;
-  private eyesImg: Phaser.GameObjects.Image | null = null;
-  private earFrontImg: Phaser.GameObjects.Image | null = null;
-  private hornImg: Phaser.GameObjects.Image | null = null;
-  private hornDecorationImg: Phaser.GameObjects.Image | null = null;
-  private frontManeImg: Phaser.GameObjects.Image | null = null;
-  private hairAccessoryImg: Phaser.GameObjects.Image | null = null;
 
-  // Painterly modular pilot layers
-  private pilotGroup: Phaser.GameObjects.Container | null = null;
-  private pTorsoGroup: Phaser.GameObjects.Container | null = null;
-  private pHeadPivot: Phaser.GameObjects.Container | null = null;
   private pTail: Phaser.GameObjects.Image | null = null;
+  private pWingBack: Phaser.GameObjects.Image | null = null;
+  private pWingFront: Phaser.GameObjects.Image | null = null;
   private pFarHind: Phaser.GameObjects.Image | null = null;
   private pFarFront: Phaser.GameObjects.Image | null = null;
   private pTorso: Phaser.GameObjects.Image | null = null;
@@ -87,22 +58,7 @@ export class AnimalRig extends Phaser.GameObjects.Container {
 
   private lastExpression: UnicornExpression = 'happy';
 
-  public static readonly BODY_REGIONS: RegionHitEllipse[] = [
-    { region: 'head', x: 78, y: -96, rx: 74, ry: 68 },
-    { region: 'mane', x: 34, y: -110, rx: 70, ry: 74 },
-    { region: 'neck', x: 46, y: -22, rx: 48, ry: 44 },
-    { region: 'body', x: -16, y: 12, rx: 98, ry: 64 },
-    { region: 'legs', x: -12, y: 108, rx: 94, ry: 54 },
-    { region: 'tail', x: -136, y: 38, rx: 60, ry: 84 },
-  ];
-
-  private static readonly LEGACY_LEAF_ANCHORS = [
-    { dx: 35, dy: -115, rot: -0.4 },
-    { dx: -15, dy: -18, rot: 0.35 },
-    { dx: -110, dy: 28, rot: -0.6 },
-    { dx: 70, dy: -65, rot: 0.5 },
-    { dx: -48, dy: 34, rot: 0.15 },
-  ];
+  public static readonly BODY_REGIONS: RegionHitEllipse[] = SPECIES_RIG_CONFIGS.unicorn.bodyRegions;
 
   constructor(
     scene: Phaser.Scene,
@@ -117,8 +73,16 @@ export class AnimalRig extends Phaser.GameObjects.Container {
     this.rigId = rigId;
     this.species = species;
     this.appearance = { ...appearance };
+    this.rigConfig = getSpeciesRigConfig(species);
 
-    this.groundShadow = scene.add.ellipse(-6, 158, 250, 46, 0x3b2654, 0.24);
+    this.groundShadow = scene.add.ellipse(
+      this.rigConfig.shadow.x,
+      this.rigConfig.shadow.y,
+      this.rigConfig.shadow.width,
+      this.rigConfig.shadow.height,
+      this.rigConfig.shadow.color,
+      this.rigConfig.shadow.alpha,
+    );
     this.add(this.groundShadow);
 
     this.characterRoot = scene.add.container(0, 0);
@@ -142,17 +106,31 @@ export class AnimalRig extends Phaser.GameObjects.Container {
     scene.add.existing(this);
   }
 
-  private getActiveAnimalId(): AnimalId | undefined {
-    const shared = this.scene.registry.get('sharedState') as SharedStateLike | undefined;
-    return shared?.animalId;
+  private disposeDynamicTextures(): void {
+    const texMgr = this.scene?.textures;
+    if (texMgr) {
+      for (const key of this.ownedDynamicKeys) {
+        if (texMgr.exists(key)) {
+          texMgr.remove(key);
+        }
+      }
+    }
+    this.ownedDynamicKeys = [];
+  }
+
+  public override destroy(fromScene?: boolean): void {
+    this.disposeDynamicTextures();
+    super.destroy(fromScene);
   }
 
   private clearExistingVisuals(): void {
-    this.pilotGroup?.destroy(true);
-    this.pilotGroup = null;
-    this.pTorsoGroup = null;
-    this.pHeadPivot = null;
+    this.rigGroup?.destroy(true);
+    this.rigGroup = null;
+    this.torsoGroup = null;
+    this.headPivot = null;
     this.pTail = null;
+    this.pWingBack = null;
+    this.pWingFront = null;
     this.pFarHind = null;
     this.pFarFront = null;
     this.pTorso = null;
@@ -168,26 +146,7 @@ export class AnimalRig extends Phaser.GameObjects.Container {
     this.pFrontMane = null;
     this.pEarFront = null;
     this.pHairAcc = null;
-
-    this.legacyGroup?.destroy(true);
-    this.legacyGroup = null;
-    this.torsoGroup = null;
-    this.headPivot = null;
-    this.tailImg = null;
-    this.wingImg = null;
-    this.backLegsImg = null;
-    this.bodyImg = null;
-    this.frontLegsImg = null;
-    this.neckAccessoryImg = null;
-    this.backManeImg = null;
-    this.earBackImg = null;
-    this.headImg = null;
-    this.eyesImg = null;
-    this.earFrontImg = null;
-    this.hornImg = null;
-    this.hornDecorationImg = null;
-    this.frontManeImg = null;
-    this.hairAccessoryImg = null;
+    this.disposeDynamicTextures();
   }
 
   private createPartImage(texKey: string, p: PartPlacement): Phaser.GameObjects.Image {
@@ -201,44 +160,40 @@ export class AnimalRig extends Phaser.GameObjects.Container {
   private rebuildVisualRig(): void {
     this.clearExistingVisuals();
 
-    const pilotId = resolvePilotCharacterId(this.species, this.getActiveAnimalId());
-    const candidateConfig = pilotId ? PILOT_RIG_CONFIGS[pilotId] : null;
+    const cfg = getSpeciesRigConfig(this.species);
+    this.rigConfig = cfg;
+    this.animator.setArchetype(cfg.archetype);
 
-    if (candidateConfig && hasPilotTexturesLoaded(this.scene, candidateConfig)) {
-      this.pilotConfig = candidateConfig;
-      this.legacyTextures = null;
-      this.animator.setArchetype(candidateConfig.archetype);
-      this.buildPilotRig(candidateConfig);
-      return;
-    }
-
-    // Fallback to existing legacy procedural rig for the remaining 7 production animals
-    this.pilotConfig = null;
-    this.pilotBundle = null;
-    this.animator.setArchetype('quadruped-equine');
-    this.buildLegacyRig();
-  }
-
-  private buildPilotRig(cfg: SpeciesRigConfig): void {
     const bundle = buildPainterlyTextureBundle(this.scene, this.rigId, cfg, this.appearance);
-    this.pilotBundle = bundle;
+    this.bundle = bundle;
+    this.ownedDynamicKeys = bundle.ownedDynamicKeys;
 
-    // Ground shadow tuned per species
     this.groundShadow
       .setPosition(cfg.shadow.x, cfg.shadow.y)
       .setSize(cfg.shadow.width, cfg.shadow.height)
       .setFillStyle(cfg.shadow.color, cfg.shadow.alpha);
 
-    this.pilotGroup = this.scene.add.container(0, 0);
-    this.characterRoot.add(this.pilotGroup);
+    this.rigGroup = this.scene.add.container(0, 0);
+    this.characterRoot.add(this.rigGroup);
 
-    this.pTail = this.createPartImage(bundle.tail, cfg.tail);
+    this.pTail = this.createPartImage(bundle.tail, bundle.tailPlacement);
     this.pFarFront = this.createPartImage(bundle.farFront, cfg.limbs.farFront);
     this.pFarHind = this.createPartImage(bundle.farHind, cfg.limbs.farHind);
 
-    this.pTorsoGroup = this.scene.add.container(0, 0);
+    this.torsoGroup = this.scene.add.container(0, 0);
+
+    if (cfg.wingBack && bundle.wingBack) {
+      this.pWingBack = this.createPartImage(bundle.wingBack, cfg.wingBack);
+      this.torsoGroup.add(this.pWingBack);
+    }
+
     this.pTorso = this.createPartImage(bundle.torso, cfg.torso);
-    this.pTorsoGroup.add(this.pTorso);
+    this.torsoGroup.add(this.pTorso);
+
+    if (cfg.wingFront && bundle.wingFront) {
+      this.pWingFront = this.createPartImage(bundle.wingFront, cfg.wingFront);
+      this.torsoGroup.add(this.pWingFront);
+    }
 
     if (bundle.neckAccessory) {
       const a = cfg.accessories.neck;
@@ -247,32 +202,31 @@ export class AnimalRig extends Phaser.GameObjects.Container {
         .setScale(a.scale)
         .setOrigin(0.5, 0.5)
         .setRotation(a.rotRad);
-      this.pTorsoGroup.add(this.pNeckAcc);
+      this.torsoGroup.add(this.pNeckAcc);
     }
 
     this.pNearHind = this.createPartImage(bundle.nearHind, cfg.limbs.nearHind);
     this.pNearFront = this.createPartImage(bundle.nearFront, cfg.limbs.nearFront);
 
-    this.pHeadPivot = this.scene.add.container(cfg.headPivot.x, cfg.headPivot.y);
+    this.headPivot = this.scene.add.container(cfg.headPivot.x, cfg.headPivot.y);
 
-    if (cfg.backMane && bundle.backMane) {
-      this.pBackMane = this.createPartImage(bundle.backMane, cfg.backMane);
-      this.pHeadPivot.add(this.pBackMane);
+    if (bundle.backMane && bundle.backManePlacement) {
+      this.pBackMane = this.createPartImage(bundle.backMane, bundle.backManePlacement);
+      this.headPivot.add(this.pBackMane);
     }
 
     if (cfg.earBack && bundle.earBack) {
       this.pEarBack = this.createPartImage(bundle.earBack, cfg.earBack);
-      this.pHeadPivot.add(this.pEarBack);
+      this.headPivot.add(this.pEarBack);
     }
 
-    // For Mochi (panda), both ears sit snugly behind her fluffy head contour
-    if (cfg.id === 'mochi' && cfg.earFront && bundle.earFront) {
+    if (cfg.earFrontBehindHead && cfg.earFront && bundle.earFront) {
       this.pEarFront = this.createPartImage(bundle.earFront, cfg.earFront);
-      this.pHeadPivot.add(this.pEarFront);
+      this.headPivot.add(this.pEarFront);
     }
 
     this.pHead = this.createPartImage(bundle.head, cfg.head);
-    this.pHeadPivot.add(this.pHead);
+    this.headPivot.add(this.pHead);
 
     this.pEyes = this.scene.add
       .image(
@@ -282,32 +236,31 @@ export class AnimalRig extends Phaser.GameObjects.Container {
       )
       .setScale(cfg.faceOverlayOffset.scale * 0.5)
       .setOrigin(cfg.head.originX, cfg.head.originY);
-    this.pHeadPivot.add(this.pEyes);
+    this.headPivot.add(this.pEyes);
 
     if (cfg.horn && bundle.horn) {
       this.pHorn = this.createPartImage(bundle.horn, cfg.horn);
-      this.pHeadPivot.add(this.pHorn);
+      this.headPivot.add(this.pHorn);
     }
 
-    if (bundle.hornDecoration && cfg.accessories.horn) {
-      const h = cfg.accessories.horn;
+    if (bundle.hornDecoration) {
+      const hd = bundle.hornDecoration;
       this.pHornDec = this.scene.add
-        .image(h.x, h.y, bundle.hornDecoration)
-        .setScale(h.scale)
+        .image(hd.x, hd.y, hd.key)
+        .setScale(hd.scale)
         .setOrigin(0.5, 0.5)
-        .setRotation(h.rotRad);
-      this.pHeadPivot.add(this.pHornDec);
+        .setRotation(hd.rotRad);
+      this.headPivot.add(this.pHornDec);
     }
 
-    if (cfg.frontMane && bundle.frontMane) {
-      this.pFrontMane = this.createPartImage(bundle.frontMane, cfg.frontMane);
-      this.pHeadPivot.add(this.pFrontMane);
+    if (bundle.frontMane && bundle.frontManePlacement) {
+      this.pFrontMane = this.createPartImage(bundle.frontMane, bundle.frontManePlacement);
+      this.headPivot.add(this.pFrontMane);
     }
 
-    // For Luna (unicorn), front ear overlaps cleanly beside the front mane
-    if (cfg.id !== 'mochi' && cfg.earFront && bundle.earFront) {
+    if (!cfg.earFrontBehindHead && cfg.earFront && bundle.earFront) {
       this.pEarFront = this.createPartImage(bundle.earFront, cfg.earFront);
-      this.pHeadPivot.add(this.pEarFront);
+      this.headPivot.add(this.pEarFront);
     }
 
     if (bundle.hairAccessory) {
@@ -317,138 +270,16 @@ export class AnimalRig extends Phaser.GameObjects.Container {
         .setScale(ha.scale)
         .setOrigin(0.5, 0.5)
         .setRotation(ha.rotRad);
-      this.pHeadPivot.add(this.pHairAcc);
+      this.headPivot.add(this.pHairAcc);
     }
 
-    // Back-to-front Z-order per archetype
-    this.pilotGroup.add([
+    this.rigGroup.add([
       this.pTail,
       this.pFarFront,
       this.pFarHind,
-      this.pTorsoGroup,
+      this.torsoGroup,
       this.pNearHind,
       this.pNearFront,
-      this.pHeadPivot,
-    ]);
-  }
-
-  private buildLegacyRig(): void {
-    this.legacyTextures = buildAnimalTextureSet(
-      this.scene,
-      this.rigId,
-      this.species,
-      this.appearance,
-    );
-
-    this.groundShadow
-      .setPosition(-6, 158)
-      .setSize(250, 46)
-      .setFillStyle(0x3b2654, 0.24);
-
-    this.legacyGroup = this.scene.add.container(0, 0);
-    this.characterRoot.add(this.legacyGroup);
-
-    this.tailImg = this.scene.add
-      .image(-92, 8, this.legacyTextures.tail)
-      .setScale(0.5)
-      .setOrigin(0.86, 0.24);
-
-    this.wingImg = this.scene.add
-      .image(-28, -28, this.legacyTextures.wingBack)
-      .setScale(0.5)
-      .setOrigin(0.84, 0.85);
-
-    this.backLegsImg = this.scene.add
-      .image(-12, 92, this.legacyTextures.backLegs)
-      .setScale(0.5)
-      .setOrigin(0.5, 0.5);
-
-    this.frontLegsImg = this.scene.add
-      .image(-12, 94, this.legacyTextures.frontLegs)
-      .setScale(0.5)
-      .setOrigin(0.5, 0.5);
-
-    this.torsoGroup = this.scene.add.container(0, 0);
-    this.bodyImg = this.scene.add
-      .image(-4, 6, this.legacyTextures.body)
-      .setScale(0.5)
-      .setOrigin(0.5, 0.5);
-
-    this.neckAccessoryImg = this.scene.add
-      .image(56, -24, this.legacyTextures.neckAccessory)
-      .setScale(0.5)
-      .setOrigin(0.5, 0.5);
-
-    this.torsoGroup.add([this.wingImg, this.bodyImg, this.neckAccessoryImg]);
-
-    this.headPivot = this.scene.add.container(64, -56);
-
-    this.backManeImg = this.scene.add
-      .image(-44, 4, this.legacyTextures.backMane)
-      .setScale(0.5)
-      .setOrigin(0.75, 0.18);
-
-    this.earBackImg = this.scene.add
-      .image(34, -82, this.legacyTextures.earBack)
-      .setScale(0.5)
-      .setOrigin(0.45, 0.88)
-      .setRotation(0.22);
-
-    this.headImg = this.scene.add
-      .image(20, -34, this.legacyTextures.head)
-      .setScale(0.5)
-      .setOrigin(0.5, 0.5);
-
-    this.eyesImg = this.scene.add
-      .image(20, -34, this.legacyTextures.eyes[this.lastExpression])
-      .setScale(0.5)
-      .setOrigin(0.5, 0.5);
-
-    this.hornImg = this.scene.add
-      .image(34, -108, this.legacyTextures.horn)
-      .setScale(0.5)
-      .setOrigin(0.5, 0.92)
-      .setRotation(0.32);
-
-    this.hornDecorationImg = this.scene.add
-      .image(34, -108, this.legacyTextures.hornDecoration)
-      .setScale(0.5)
-      .setOrigin(0.5, 0.92)
-      .setRotation(0.32);
-
-    this.frontManeImg = this.scene.add
-      .image(-6, -74, this.legacyTextures.frontMane)
-      .setScale(0.5)
-      .setOrigin(0.5, 0.42);
-
-    this.earFrontImg = this.scene.add
-      .image(-16, -76, this.legacyTextures.earFront)
-      .setScale(0.5)
-      .setOrigin(0.55, 0.88)
-      .setRotation(-0.22);
-
-    this.hairAccessoryImg = this.scene.add
-      .image(4, -100, this.legacyTextures.hairAccessory)
-      .setScale(0.5)
-      .setOrigin(0.5, 0.5);
-
-    this.headPivot.add([
-      this.backManeImg,
-      this.earBackImg,
-      this.headImg,
-      this.eyesImg,
-      this.hornImg,
-      this.hornDecorationImg,
-      this.frontManeImg,
-      this.earFrontImg,
-      this.hairAccessoryImg,
-    ]);
-
-    this.legacyGroup.add([
-      this.tailImg,
-      this.backLegsImg,
-      this.torsoGroup,
-      this.frontLegsImg,
       this.headPivot,
     ]);
   }
@@ -488,18 +319,14 @@ export class AnimalRig extends Phaser.GameObjects.Container {
     this.animator.triggerSneeze();
   }
 
-  public isUsingPainterlyPilot(): boolean {
-    return this.pilotConfig !== null;
-  }
-
   public getActiveBodyRegions(): RegionHitEllipse[] {
-    return this.pilotConfig ? this.pilotConfig.bodyRegions : AnimalRig.BODY_REGIONS;
+    return this.rigConfig.bodyRegions;
   }
 
   public isNoseHit(worldX: number, worldY: number): boolean {
     const localX = (worldX - this.x) / this.scaleX;
     const localY = (worldY - this.y) / this.scaleY;
-    const nose = this.pilotConfig ? this.pilotConfig.noseHit : { x: 114, y: -72, r: 34 };
+    const nose = this.rigConfig.noseHit;
     const dx = localX - nose.x;
     const dy = localY - nose.y;
     return dx * dx + dy * dy <= nose.r * nose.r;
@@ -508,9 +335,7 @@ export class AnimalRig extends Phaser.GameObjects.Container {
   public isBellyHit(worldX: number, worldY: number): boolean {
     const localX = (worldX - this.x) / this.scaleX;
     const localY = (worldY - this.y) / this.scaleY;
-    const belly = this.pilotConfig
-      ? this.pilotConfig.bellyHit
-      : { x: 24, y: 38, rx: 62, ry: 42 };
+    const belly = this.rigConfig.bellyHit;
     const dx = (localX - belly.x) / belly.rx;
     const dy = (localY - belly.y) / belly.ry;
     return dx * dx + dy * dy <= 1;
@@ -520,7 +345,7 @@ export class AnimalRig extends Phaser.GameObjects.Container {
     const localX = (worldX - this.x) / this.scaleX;
     const localY = (worldY - this.y) / this.scaleY;
 
-    for (const r of this.getActiveBodyRegions()) {
+    for (const r of this.rigConfig.bodyRegions) {
       const dx = (localX - r.x) / r.rx;
       const dy = (localY - r.y) / r.ry;
       if (dx * dx + dy * dy <= 1) {
@@ -531,8 +356,9 @@ export class AnimalRig extends Phaser.GameObjects.Container {
   }
 
   public getRegionWorldCenter(region: BodyRegion): { x: number; y: number } {
-    const regions = this.getActiveBodyRegions();
-    const def = regions.find((r) => r.region === region) ?? regions[3];
+    const def =
+      this.rigConfig.bodyRegions.find((r) => r.region === region) ??
+      this.rigConfig.bodyRegions[3];
     return {
       x: this.x + def.x * this.scaleX,
       y: this.y + def.y * this.scaleY,
@@ -540,7 +366,7 @@ export class AnimalRig extends Phaser.GameObjects.Container {
   }
 
   public getMouthWorldPos(): { x: number; y: number } {
-    const m = this.pilotConfig ? this.pilotConfig.mouthAnchor : { x: 86, y: -44 };
+    const m = this.rigConfig.mouthAnchor;
     return {
       x: this.x + m.x * this.scaleX,
       y: this.y + m.y * this.scaleY,
@@ -548,10 +374,7 @@ export class AnimalRig extends Phaser.GameObjects.Container {
   }
 
   public getLeafWorldAnchors(): Array<{ x: number; y: number; rot: number }> {
-    const anchors = this.pilotConfig
-      ? this.pilotConfig.leafAnchors
-      : AnimalRig.LEGACY_LEAF_ANCHORS;
-    return anchors.map((a) => ({
+    return this.rigConfig.leafAnchors.map((a) => ({
       x: this.x + a.dx * this.scaleX,
       y: this.y + a.dy * this.scaleY,
       rot: a.rot,
@@ -560,6 +383,9 @@ export class AnimalRig extends Phaser.GameObjects.Container {
 
   public updateAnimation(deltaMs: number): void {
     const state = this.animator.step(deltaMs);
+    const cfg = this.rigConfig;
+    const bundle = this.bundle;
+    if (!bundle) return;
 
     this.characterRoot.x = state.wiggleX;
     this.characterRoot.y = state.bounceY;
@@ -568,85 +394,69 @@ export class AnimalRig extends Phaser.GameObjects.Container {
     const shadowScale = Math.max(0.75, 1 + state.bounceY * 0.004);
     this.groundShadow.setScale(shadowScale, shadowScale);
 
-    if (this.pilotConfig && this.pilotBundle) {
-      const cfg = this.pilotConfig;
-
-      if (this.pTorsoGroup) {
-        this.pTorsoGroup.y = state.breathY;
-        this.pTorsoGroup.setScale(state.breathScaleX, state.breathScaleY);
-      }
-
-      if (this.pHeadPivot) {
-        this.pHeadPivot.y = cfg.headPivot.y + state.headNodY;
-        this.pHeadPivot.rotation = state.headTiltRad;
-      }
-
-      if (this.pTail) {
-        this.pTail.rotation = cfg.tail.baseRotRad + state.tailRotRad * (cfg.motion.tailSwingAmp / 0.11);
-      }
-
-      if (this.pNearFront) {
-        this.pNearFront.rotation = cfg.limbs.nearFront.baseRotRad + state.nearFrontLimbRotRad;
-        this.pNearFront.y =
-          cfg.limbs.nearFront.y +
-          (cfg.archetype === 'quadruped-equine' ? state.frontLegY * 0.65 : state.breathY * 0.85);
-      }
-      if (this.pFarFront) {
-        this.pFarFront.rotation = cfg.limbs.farFront.baseRotRad + state.farFrontLimbRotRad;
-        this.pFarFront.y =
-          cfg.limbs.farFront.y +
-          (cfg.archetype === 'quadruped-equine' ? state.backLegY * 0.55 : state.breathY * 0.85);
-      }
-      if (this.pNearHind) {
-        this.pNearHind.rotation = cfg.limbs.nearHind.baseRotRad + state.nearHindLimbRotRad;
-        this.pNearHind.y = cfg.limbs.nearHind.y + state.backLegY * 0.45;
-      }
-      if (this.pFarHind) {
-        this.pFarHind.rotation = cfg.limbs.farHind.baseRotRad + state.farHindLimbRotRad;
-        this.pFarHind.y = cfg.limbs.farHind.y + state.frontLegY * 0.35;
-      }
-
-      if (this.pEarFront && cfg.earFront) {
-        this.pEarFront.rotation = cfg.earFront.baseRotRad + state.earFrontRotRad * 0.7;
-      }
-      if (this.pEarBack && cfg.earBack) {
-        this.pEarBack.rotation = cfg.earBack.baseRotRad + state.earBackRotRad * 0.7;
-      }
-      if (this.pBackMane && cfg.backMane) {
-        this.pBackMane.rotation = cfg.backMane.baseRotRad + state.maneRotRad;
-      }
-      if (this.pFrontMane && cfg.frontMane) {
-        this.pFrontMane.rotation = cfg.frontMane.baseRotRad + state.maneRotRad * 0.45;
-      }
-
-      if (state.activeExpression !== this.lastExpression) {
-        this.lastExpression = state.activeExpression;
-        this.pEyes?.setTexture(this.pilotBundle.expressions[state.activeExpression]);
-      }
-      return;
-    }
-
-    // Legacy procedural rig animation path
     if (this.torsoGroup) {
       this.torsoGroup.y = state.breathY;
       this.torsoGroup.setScale(state.breathScaleX, state.breathScaleY);
     }
-    if (this.frontLegsImg) this.frontLegsImg.y = 94 + state.frontLegY;
-    if (this.backLegsImg) this.backLegsImg.y = 92 + state.backLegY;
-    if (this.wingImg) this.wingImg.rotation = state.wingRotRad;
+
+    if (this.pWingBack && cfg.wingBack) {
+      this.pWingBack.rotation = cfg.wingBack.baseRotRad + state.wingRotRad * 0.9;
+    }
+    if (this.pWingFront && cfg.wingFront) {
+      this.pWingFront.rotation = cfg.wingFront.baseRotRad - state.wingRotRad * 1.15;
+    }
+
     if (this.headPivot) {
-      this.headPivot.y = -56 + state.headNodY;
+      this.headPivot.y = cfg.headPivot.y + state.headNodY;
       this.headPivot.rotation = state.headTiltRad;
     }
-    if (this.earFrontImg) this.earFrontImg.rotation = -0.22 + state.earFrontRotRad;
-    if (this.earBackImg) this.earBackImg.rotation = 0.22 + state.earBackRotRad;
-    if (this.tailImg) this.tailImg.rotation = state.tailRotRad;
-    if (this.backManeImg) this.backManeImg.rotation = state.maneRotRad;
-    if (this.frontManeImg) this.frontManeImg.rotation = state.maneRotRad * 0.5;
 
-    if (state.activeExpression !== this.lastExpression && this.legacyTextures) {
+    if (this.pTail) {
+      this.pTail.rotation =
+        bundle.tailPlacement.baseRotRad + state.tailRotRad * (cfg.motion.tailSwingAmp / 0.11);
+    }
+
+    const isQuadruped =
+      cfg.archetype === 'quadruped-equine' ||
+      cfg.archetype === 'quadruped-feline' ||
+      cfg.archetype === 'compact-hopper';
+
+    if (this.pNearFront) {
+      this.pNearFront.rotation = cfg.limbs.nearFront.baseRotRad + state.nearFrontLimbRotRad;
+      this.pNearFront.y =
+        cfg.limbs.nearFront.y + (isQuadruped ? state.frontLegY * 0.6 : state.breathY * 0.85);
+    }
+    if (this.pFarFront) {
+      this.pFarFront.rotation = cfg.limbs.farFront.baseRotRad + state.farFrontLimbRotRad;
+      this.pFarFront.y =
+        cfg.limbs.farFront.y + (isQuadruped ? state.backLegY * 0.5 : state.breathY * 0.85);
+    }
+    if (this.pNearHind) {
+      this.pNearHind.rotation = cfg.limbs.nearHind.baseRotRad + state.nearHindLimbRotRad;
+      this.pNearHind.y = cfg.limbs.nearHind.y + state.backLegY * 0.45;
+    }
+    if (this.pFarHind) {
+      this.pFarHind.rotation = cfg.limbs.farHind.baseRotRad + state.farHindLimbRotRad;
+      this.pFarHind.y = cfg.limbs.farHind.y + state.frontLegY * 0.35;
+    }
+
+    const earMult = cfg.archetype === 'compact-hopper' ? 1.15 : 0.7;
+    if (this.pEarFront && cfg.earFront) {
+      this.pEarFront.rotation = cfg.earFront.baseRotRad + state.earFrontRotRad * earMult;
+    }
+    if (this.pEarBack && cfg.earBack) {
+      this.pEarBack.rotation = cfg.earBack.baseRotRad + state.earBackRotRad * earMult;
+    }
+    if (this.pBackMane && bundle.backManePlacement) {
+      this.pBackMane.rotation = bundle.backManePlacement.baseRotRad + state.maneRotRad;
+    }
+    if (this.pFrontMane && bundle.frontManePlacement) {
+      this.pFrontMane.rotation = bundle.frontManePlacement.baseRotRad + state.maneRotRad * 0.45;
+    }
+
+    if (state.activeExpression !== this.lastExpression) {
       this.lastExpression = state.activeExpression;
-      this.eyesImg?.setTexture(this.legacyTextures.eyes[state.activeExpression]);
+      this.pEyes?.setTexture(bundle.expressions[state.activeExpression]);
     }
   }
 }

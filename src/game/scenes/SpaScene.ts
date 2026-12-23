@@ -149,9 +149,12 @@ export class SpaScene extends Phaser.Scene {
     if (!this.animal) return;
     const baseScale = Math.min(width / 1280, height / 800);
     const isCompact = height < 500;
+    const isTablet = width <= 1080 && !isCompact;
+    const scaleMult = isCompact ? 1.38 : isTablet ? 1.46 : 1.44;
+    const yRatio = isCompact ? 0.53 : 0.55;
     this.animal
-      .setPosition(width * 0.5, height * (isCompact ? 0.54 : 0.56))
-      .setScale(baseScale * (isCompact ? 1.15 : 1.28));
+      .setPosition(width * 0.5, height * yRatio)
+      .setScale(baseScale * scaleMult);
   }
 
   private buildRegionOverlays(): void {
