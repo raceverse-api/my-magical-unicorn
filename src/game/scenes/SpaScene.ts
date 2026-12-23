@@ -149,9 +149,12 @@ export class SpaScene extends Phaser.Scene {
     if (!this.animal) return;
     const baseScale = Math.min(width / 1280, height / 800);
     const isCompact = height < 500;
+    const isTablet = width <= 1080 && !isCompact;
+    const scaleMult = isCompact ? 1.38 : isTablet ? 1.46 : 1.44;
+    const yRatio = isCompact ? 0.53 : 0.55;
     this.animal
-      .setPosition(width * 0.5, height * (isCompact ? 0.54 : 0.56))
-      .setScale(baseScale * (isCompact ? 1.15 : 1.28));
+      .setPosition(width * 0.5, height * yRatio)
+      .setScale(baseScale * scaleMult);
   }
 
   private buildRegionOverlays(): void {
@@ -209,19 +212,13 @@ export class SpaScene extends Phaser.Scene {
   private spawnLeaves(count: number): void {
     if (!this.animal) return;
     this.leafSprites = [];
-    const anchors: Array<{ dx: number; dy: number; rot: number }> = [
-      { dx: 35, dy: -115, rot: -0.4 },
-      { dx: -15, dy: -18, rot: 0.35 },
-      { dx: -110, dy: 28, rot: -0.6 },
-      { dx: 70, dy: -65, rot: 0.5 },
-      { dx: -48, dy: 34, rot: 0.15 },
-    ];
+    const anchors = this.animal.getLeafWorldAnchors();
 
     const sc = this.animal.scaleX;
     for (let i = 0; i < Math.min(count, anchors.length); i++) {
       const a = anchors[i];
       const leaf = this.add
-        .image(this.animal.x + a.dx * sc, this.animal.y + a.dy * sc, 'fx-leaf')
+        .image(a.x, a.y, 'fx-leaf')
         .setDepth(36)
         .setScale(sc * 0.85)
         .setRotation(a.rot)
@@ -415,8 +412,9 @@ export class SpaScene extends Phaser.Scene {
     audioEngine.unlockAndStartMusic();
     const { width, height } = this.scale;
     const treat = this.add.image(width * 0.16, height * 0.82, 'fx-treat').setDepth(50).setScale(0.9);
-    const mouthX = this.animal.x + 86 * this.animal.scaleX;
-    const mouthY = this.animal.y - 44 * this.animal.scaleY;
+    const mouth = this.animal.getMouthWorldPos();
+    const mouthX = mouth.x;
+    const mouthY = mouth.y;
 
     this.tweens.add({
       targets: treat,

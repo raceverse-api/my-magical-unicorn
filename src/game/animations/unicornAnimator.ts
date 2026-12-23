@@ -1,4 +1,5 @@
 import type { UnicornExpression } from '@/data/types';
+import type { RigArchetype } from '@/game/entities/speciesRigConfig';
 
 export interface UnicornAnimationState {
   breathY: number;
@@ -13,6 +14,10 @@ export interface UnicornAnimationState {
   wingRotRad: number;
   frontLegY: number;
   backLegY: number;
+  nearFrontLimbRotRad: number;
+  farFrontLimbRotRad: number;
+  nearHindLimbRotRad: number;
+  farHindLimbRotRad: number;
   wiggleX: number;
   bounceY: number;
   bounceScaleX: number;
@@ -39,6 +44,11 @@ export class UnicornAnimator {
   private baseExpression: UnicornExpression = 'happy';
   private overrideExpression: UnicornExpression | null = null;
   private overrideTimer = 0;
+  private archetype: RigArchetype = 'quadruped-equine';
+
+  public setArchetype(archetype: RigArchetype): void {
+    this.archetype = archetype;
+  }
 
   public setBaseExpression(expr: UnicornExpression): void {
     this.baseExpression = expr;
@@ -148,6 +158,48 @@ export class UnicornAnimator {
     const frontLegY = Math.min(0, this.bounceOffset * 0.18) + (stepWave > 0.65 ? (stepWave - 0.65) * -6 : 0);
     const backLegY = Math.min(0, this.bounceOffset * 0.14) + (stepWave < -0.65 ? (-stepWave - 0.65) * -5 : 0);
 
+    // Species-aware limb rotation channels (gentle idle shift + lively bounce/trot swing)
+    const bounceLift = Math.max(0, -this.bounceOffset / 45);
+    const gaitWave = Math.sin(this.elapsedSec * 2.4);
+    const wiggleWave = this.wiggleRemaining > 0 ? Math.sin(this.elapsedSec * 26) * 0.16 : 0;
+
+    let nearFrontLimbRotRad = gaitWave * 0.035 - bounceLift * 0.24 + wiggleWave * 0.5;
+    let farFrontLimbRotRad = -gaitWave * 0.035 + bounceLift * 0.18 - wiggleWave * 0.5;
+    let nearHindLimbRotRad = -gaitWave * 0.03 + bounceLift * 0.16;
+    let farHindLimbRotRad = gaitWave * 0.03 - bounceLift * 0.12;
+
+    if (this.archetype === 'bipedal-toddler') {
+      // Barnaby: playful arm wave on bounce/tickle, sturdy alternating stomp
+      nearFrontLimbRotRad = Math.sin(this.elapsedSec * 2.2) * 0.08 - bounceLift * 0.52 + wiggleWave;
+      farFrontLimbRotRad = -Math.sin(this.elapsedSec * 2.2) * 0.08 - bounceLift * 0.45 - wiggleWave;
+      nearHindLimbRotRad = Math.max(0, gaitWave - 0.45) * -0.1 + bounceLift * 0.14;
+      farHindLimbRotRad = Math.max(0, -gaitWave - 0.45) * -0.1 - bounceLift * 0.14;
+    } else if (this.archetype === 'compact-panda') {
+      // Mochi: cuddly arm sway + toddler waddle step
+      nearFrontLimbRotRad = Math.sin(this.elapsedSec * 2.0) * 0.07 + bounceLift * 0.42 + wiggleWave;
+      farFrontLimbRotRad = -Math.sin(this.elapsedSec * 2.0) * 0.07 - bounceLift * 0.42 - wiggleWave;
+      nearHindLimbRotRad = Math.max(0, gaitWave - 0.5) * 0.09 - bounceLift * 0.12;
+      farHindLimbRotRad = Math.max(0, -gaitWave - 0.5) * -0.09 + bounceLift * 0.12;
+    } else if (this.archetype === 'winged-dragon') {
+      // Ember: bouncy dragon arm flutter + eager hop
+      nearFrontLimbRotRad = Math.sin(this.elapsedSec * 2.5) * 0.09 - bounceLift * 0.48 + wiggleWave;
+      farFrontLimbRotRad = -Math.sin(this.elapsedSec * 2.5) * 0.09 - bounceLift * 0.42 - wiggleWave;
+      nearHindLimbRotRad = Math.max(0, gaitWave - 0.5) * -0.09 + bounceLift * 0.16;
+      farHindLimbRotRad = Math.max(0, -gaitWave - 0.5) * -0.09 - bounceLift * 0.14;
+    } else if (this.archetype === 'compact-hopper') {
+      // Clover: springy bunny hop with front paw tuck & hind haunch push
+      nearFrontLimbRotRad = Math.sin(this.elapsedSec * 2.3) * 0.05 - bounceLift * 0.36;
+      farFrontLimbRotRad = -Math.sin(this.elapsedSec * 2.3) * 0.05 - bounceLift * 0.32;
+      nearHindLimbRotRad = bounceLift * 0.22;
+      farHindLimbRotRad = bounceLift * 0.18;
+    } else if (this.archetype === 'quadruped-feline') {
+      // Pip: agile feline step & playful pounce
+      nearFrontLimbRotRad = gaitWave * 0.045 - bounceLift * 0.28 + wiggleWave * 0.5;
+      farFrontLimbRotRad = -gaitWave * 0.045 + bounceLift * 0.2 - wiggleWave * 0.5;
+      nearHindLimbRotRad = -gaitWave * 0.04 + bounceLift * 0.18;
+      farHindLimbRotRad = gaitWave * 0.04 - bounceLift * 0.14;
+    }
+
     const wiggleX =
       this.wiggleRemaining > 0
         ? Math.sin(this.elapsedSec * 36) * this.wiggleIntensity * Math.min(1, this.wiggleRemaining * 2)
@@ -174,6 +226,10 @@ export class UnicornAnimator {
       wingRotRad,
       frontLegY,
       backLegY,
+      nearFrontLimbRotRad,
+      farFrontLimbRotRad,
+      nearHindLimbRotRad,
+      farHindLimbRotRad,
       wiggleX,
       bounceY: this.bounceOffset,
       bounceScaleX,
