@@ -14,6 +14,7 @@ import {
   NECK_ACCESSORY_OPTIONS,
   TAIL_STYLE_OPTIONS,
 } from '@/data/animals';
+import { audioEngine } from '@/game/systems/audioEngine';
 import { MonoIcon, type MonoIconName } from './Icons';
 
 interface SalonOverlayProps {
@@ -54,6 +55,11 @@ export const SalonOverlay: React.FC<SalonOverlayProps> = ({
   onBack,
 }) => {
   const [tab, setTab] = useState<SalonTab>('colors');
+  const [lockedNotice, setLockedNotice] = useState<{
+    name: string;
+    requiredStars: number;
+    neededStars: number;
+  } | null>(null);
 
   const patch = (partial: Partial<AnimalAppearance>) => {
     onUpdateAppearance({ ...appearance, ...partial });
@@ -102,7 +108,10 @@ export const SalonOverlay: React.FC<SalonOverlayProps> = ({
               aria-label={t.label}
               title={t.label}
               className={`rv-salon-cat-btn ${tab === t.id ? 'is-active' : ''}`}
-              onClick={() => setTab(t.id)}
+              onClick={() => {
+                setTab(t.id);
+                setLockedNotice(null);
+              }}
             >
               <MonoIcon name={t.icon} size={20} />
             </button>
@@ -111,33 +120,56 @@ export const SalonOverlay: React.FC<SalonOverlayProps> = ({
 
         <div className="rv-salon-scroll">
           {tab === 'pets' && (
-            <div className="rv-pet-strip">
-              {ALL_ANIMAL_IDS.map((id) => {
-                const preset = ANIMAL_PRESETS[id];
-                const unlocked = unlockedAnimals.includes(id);
-                const active = selectedAnimalId === id;
-                const canAfford = stars >= preset.unlockCostStars;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`rv-pet-chip ${active ? 'is-active' : ''} ${!unlocked ? 'is-locked' : ''}`}
-                    onClick={() => {
-                      if (unlocked) onSelectAnimal(id);
-                      else if (canAfford) onUnlockAnimal(id);
-                    }}
-                  >
-                    <span
-                      className="rv-swatch-orb"
-                      style={{
-                        background: `linear-gradient(135deg, ${preset.appearance.bodyColor} 0%, ${preset.appearance.manePrimary} 60%, ${preset.appearance.maneSecondary} 100%)`,
+            <div className="rv-custom-stack">
+              {lockedNotice && (
+                <div className="rv-locked-feedback" role="status" aria-live="polite">
+                  <MonoIcon name="lock" size={16} />
+                  <span>
+                    <strong>{lockedNotice.name}</strong> needs {lockedNotice.requiredStars} ★ — earn{' '}
+                    <strong>{lockedNotice.neededStars} more ★</strong> to unlock!
+                  </span>
+                </div>
+              )}
+              <div className="rv-pet-strip">
+                {ALL_ANIMAL_IDS.map((id) => {
+                  const preset = ANIMAL_PRESETS[id];
+                  const unlocked = unlockedAnimals.includes(id);
+                  const active = selectedAnimalId === id;
+                  const canAfford = stars >= preset.unlockCostStars;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`rv-pet-chip ${active ? 'is-active' : ''} ${!unlocked ? 'is-locked' : ''}`}
+                      onClick={() => {
+                        if (unlocked) {
+                          setLockedNotice(null);
+                          onSelectAnimal(id);
+                        } else if (canAfford) {
+                          setLockedNotice(null);
+                          onUnlockAnimal(id);
+                        } else {
+                          audioEngine.playButtonPop();
+                          setLockedNotice({
+                            name: animalNames[id],
+                            requiredStars: preset.unlockCostStars,
+                            neededStars: preset.unlockCostStars - stars,
+                          });
+                        }
                       }}
-                    />
-                    <strong>{animalNames[id]}</strong>
-                    <small>{unlocked ? preset.speciesLabel : `${preset.unlockCostStars} ★`}</small>
-                  </button>
-                );
-              })}
+                    >
+                      <span
+                        className="rv-swatch-orb"
+                        style={{
+                          background: `linear-gradient(135deg, ${preset.appearance.bodyColor} 0%, ${preset.appearance.manePrimary} 60%, ${preset.appearance.maneSecondary} 100%)`,
+                        }}
+                      />
+                      <strong>{animalNames[id]}</strong>
+                      <small>{unlocked ? preset.speciesLabel : `${preset.unlockCostStars} ★`}</small>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 
