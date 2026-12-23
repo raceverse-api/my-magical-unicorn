@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'rainbow-valley-v5';
+const CACHE_VERSION = 'rainbow-valley-v6';
 const APP_SHELL_URLS = [
   './',
   './index.html',
@@ -97,7 +97,7 @@ const APP_SHELL_URLS = [
   './assets/characters/accessories/flower-crown.png',
   './assets/characters/accessories/butterfly-bow.png',
   './assets/characters/accessories/star-clip.png',
-  './assets/characters/accessories/pearl-ribbon.png',
+  './assets/characters/accessories/pearl-ribbon-v2.png',
   './assets/characters/accessories/daisy-garland.png',
   './assets/characters/accessories/moon-locket.png',
   './assets/characters/accessories/rainbow-ribbon.png',

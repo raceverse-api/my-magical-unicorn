@@ -11,6 +11,7 @@ import {
 } from '@/assets/unicorns/painterlySpriteFactory';
 import {
   getSpeciesRigConfig,
+  resolveHairAccessoryAnchor,
   SPECIES_RIG_CONFIGS,
   type PartPlacement,
   type RegionHitEllipse,
@@ -258,8 +259,7 @@ export class AnimalRig extends Phaser.GameObjects.Container {
       this.headPivot.add(this.pFrontMane);
     }
 
-    const hairAnchor =
-      cfg.accessories.hairByAccessory?.[this.appearance.hairAccessory] ?? cfg.accessories.hair;
+    const hairAnchor = resolveHairAccessoryAnchor(this.species, this.appearance.hairAccessory);
 
     if (bundle.hairAccessory && hairAnchor.behindFrontEar) {
       this.pHairAcc = this.scene.add

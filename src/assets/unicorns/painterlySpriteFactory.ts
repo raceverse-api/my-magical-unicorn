@@ -683,7 +683,7 @@ export function getCharacterAssetManifest(): Array<{ key: string; path: string }
     { key: 'acc-flower-crown', path: './assets/characters/accessories/flower-crown.png' },
     { key: 'acc-butterfly-bow', path: './assets/characters/accessories/butterfly-bow.png' },
     { key: 'acc-star-clip', path: './assets/characters/accessories/star-clip.png' },
-    { key: 'acc-pearl-ribbon', path: './assets/characters/accessories/pearl-ribbon.png' },
+    { key: 'acc-pearl-ribbon', path: './assets/characters/accessories/pearl-ribbon-v2.png' },
     { key: 'acc-daisy-garland', path: './assets/characters/accessories/daisy-garland.png' },
     { key: 'acc-moon-locket', path: './assets/characters/accessories/moon-locket.png' },
     { key: 'acc-rainbow-ribbon', path: './assets/characters/accessories/rainbow-ribbon.png' },

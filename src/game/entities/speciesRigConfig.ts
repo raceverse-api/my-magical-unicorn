@@ -55,12 +55,63 @@ export interface FaceAnchorConfig {
   defaultEyeColor: string;
 }
 
+export type BunnyEarPositionId =
+  | 'upright-alert'
+  | 'one-ear-flop'
+  | 'double-lop'
+  | 'playful-swept';
+
+export interface EarPositionAccessoryAdjustment {
+  dx: number;
+  dy: number;
+  dRotRad: number;
+  behindFrontEar: boolean;
+}
+
+/**
+ * V1.1 Ear-Position Attachment Specifications for Clover the Bunny.
+ * Ensures the redesigned shallow 3/4-perspective Pearl Ribbon headband and all
+ * head accessories remain physically grounded across all 4 V1.1 ear silhouettes
+ * (see docs/v11-ux-fun-expansion/prototypes/04-clover-ears-colors-patterns.jpg
+ *  and 05-clover-accessories-tails-showcase.jpg).
+ */
+export const CLOVER_EAR_POSITION_ACCESSORY_SPECS: Record<
+  BunnyEarPositionId,
+  Record<Exclude<HairAccessoryId, 'none'>, EarPositionAccessoryAdjustment>
+> = {
+  'upright-alert': {
+    'pearl-ribbon': { dx: 0, dy: 0, dRotRad: 0, behindFrontEar: true },
+    'flower-crown': { dx: 0, dy: 0, dRotRad: 0, behindFrontEar: true },
+    'butterfly-bow': { dx: 0, dy: 0, dRotRad: 0, behindFrontEar: false },
+    'star-clip': { dx: 0, dy: 0, dRotRad: 0, behindFrontEar: false },
+  },
+  'one-ear-flop': {
+    'pearl-ribbon': { dx: -2, dy: 2, dRotRad: -0.05, behindFrontEar: true },
+    'flower-crown': { dx: -2, dy: 2, dRotRad: -0.05, behindFrontEar: true },
+    'butterfly-bow': { dx: -2, dy: 2, dRotRad: -0.06, behindFrontEar: false },
+    'star-clip': { dx: -2, dy: 2, dRotRad: -0.04, behindFrontEar: false },
+  },
+  'double-lop': {
+    // Matches "Hero Look: Starry Lop Clover": headwear rests cleanly on the crown above lopped ears
+    'pearl-ribbon': { dx: 2, dy: -2, dRotRad: 0.02, behindFrontEar: false },
+    'flower-crown': { dx: 2, dy: -2, dRotRad: 0.02, behindFrontEar: false },
+    'butterfly-bow': { dx: 4, dy: 6, dRotRad: -0.1, behindFrontEar: false },
+    'star-clip': { dx: 2, dy: 8, dRotRad: -0.08, behindFrontEar: false },
+  },
+  'playful-swept': {
+    'pearl-ribbon': { dx: 4, dy: -2, dRotRad: 0.08, behindFrontEar: true },
+    'flower-crown': { dx: 4, dy: -2, dRotRad: 0.08, behindFrontEar: true },
+    'butterfly-bow': { dx: 4, dy: -2, dRotRad: 0.1, behindFrontEar: false },
+    'star-clip': { dx: 2, dy: -2, dRotRad: 0.08, behindFrontEar: false },
+  },
+};
+
 export interface AccessoryAnchor {
   x: number;
   y: number;
   scale: number;
   rotRad: number;
-  /** When true, layers the accessory behind the near/front ear so headbands never clip through ears */
+  /** When true, layers the accessory behind the near/front ear so headwear tucks naturally at ear bases */
   behindFrontEar?: boolean;
 }
 
@@ -421,7 +472,7 @@ export const SPECIES_RIG_CONFIGS: Record<AnimalSpecies, SpeciesRigConfig> = {
       hair: { x: 4, y: -88, scale: 0.42, rotRad: 0.08 },
       hairByAccessory: {
         'flower-crown': { x: 6, y: -86, scale: 0.42, rotRad: 0.08, behindFrontEar: true },
-        'pearl-ribbon': { x: -2, y: -64, scale: 0.39, rotRad: 0.04, behindFrontEar: true },
+        'pearl-ribbon': { x: 4, y: -82, scale: 0.42, rotRad: 0.1, behindFrontEar: true },
         'butterfly-bow': { x: -12, y: -88, scale: 0.34, rotRad: -0.14 },
         'star-clip': { x: -14, y: -74, scale: 0.28, rotRad: -0.12 },
       },
@@ -539,7 +590,7 @@ export const SPECIES_RIG_CONFIGS: Record<AnimalSpecies, SpeciesRigConfig> = {
       hair: { x: 10, y: -116, scale: 0.46, rotRad: 0.05 },
       hairByAccessory: {
         'flower-crown': { x: 12, y: -108, scale: 0.44, rotRad: 0.06 },
-        'pearl-ribbon': { x: -16, y: -86, scale: 0.38, rotRad: -0.34 },
+        'pearl-ribbon': { x: 4, y: -104, scale: 0.42, rotRad: -0.14 },
         'butterfly-bow': { x: 10, y: -112, scale: 0.36, rotRad: -0.08 },
         'star-clip': { x: -8, y: -94, scale: 0.3, rotRad: -0.14 },
       },
@@ -675,7 +726,7 @@ export const SPECIES_RIG_CONFIGS: Record<AnimalSpecies, SpeciesRigConfig> = {
       hair: { x: 4, y: -112, scale: 0.44, rotRad: 0 },
       hairByAccessory: {
         'flower-crown': { x: 4, y: -104, scale: 0.42, rotRad: 0, behindFrontEar: true },
-        'pearl-ribbon': { x: 2, y: -76, scale: 0.41, rotRad: 0, behindFrontEar: true },
+        'pearl-ribbon': { x: 2, y: -100, scale: 0.44, rotRad: 0.02, behindFrontEar: true },
         'butterfly-bow': { x: -16, y: -102, scale: 0.34, rotRad: -0.18 },
         'star-clip': { x: -20, y: -88, scale: 0.28, rotRad: -0.14 },
       },
@@ -811,7 +862,7 @@ export const SPECIES_RIG_CONFIGS: Record<AnimalSpecies, SpeciesRigConfig> = {
       hair: { x: 4, y: -110, scale: 0.42, rotRad: 0.04 },
       hairByAccessory: {
         'flower-crown': { x: 6, y: -104, scale: 0.42, rotRad: 0.05, behindFrontEar: true },
-        'pearl-ribbon': { x: 0, y: -76, scale: 0.4, rotRad: 0.02, behindFrontEar: true },
+        'pearl-ribbon': { x: 4, y: -100, scale: 0.42, rotRad: 0.06, behindFrontEar: true },
         'butterfly-bow': { x: -10, y: -104, scale: 0.34, rotRad: -0.12 },
         'star-clip': { x: -14, y: -88, scale: 0.28, rotRad: -0.14 },
       },
@@ -949,7 +1000,7 @@ export const SPECIES_RIG_CONFIGS: Record<AnimalSpecies, SpeciesRigConfig> = {
       hair: { x: 4, y: -88, scale: 0.4, rotRad: 0.04 },
       hairByAccessory: {
         'flower-crown': { x: 4, y: -86, scale: 0.4, rotRad: 0.04, behindFrontEar: true },
-        'pearl-ribbon': { x: 6, y: -64, scale: 0.44, rotRad: 0.04, behindFrontEar: true },
+        'pearl-ribbon': { x: 2, y: -82, scale: 0.42, rotRad: 0.06, behindFrontEar: true },
         'butterfly-bow': { x: -14, y: -88, scale: 0.33, rotRad: -0.16 },
         'star-clip': { x: -18, y: -76, scale: 0.28, rotRad: -0.16 },
       },
@@ -1087,7 +1138,7 @@ export const SPECIES_RIG_CONFIGS: Record<AnimalSpecies, SpeciesRigConfig> = {
       hair: { x: 4, y: -92, scale: 0.4, rotRad: 0.04 },
       hairByAccessory: {
         'flower-crown': { x: 4, y: -88, scale: 0.4, rotRad: 0.04, behindFrontEar: true },
-        'pearl-ribbon': { x: 6, y: -66, scale: 0.44, rotRad: 0.04, behindFrontEar: true },
+        'pearl-ribbon': { x: 2, y: -84, scale: 0.42, rotRad: 0.06, behindFrontEar: true },
         'butterfly-bow': { x: -14, y: -90, scale: 0.33, rotRad: -0.16 },
         'star-clip': { x: -16, y: -76, scale: 0.28, rotRad: -0.14 },
       },
@@ -1117,4 +1168,28 @@ export const SPECIES_RIG_CONFIGS: Record<AnimalSpecies, SpeciesRigConfig> = {
 
 export function getSpeciesRigConfig(species: AnimalSpecies): SpeciesRigConfig {
   return SPECIES_RIG_CONFIGS[species];
+}
+
+/**
+ * Resolves the exact head-local anchor for a hair accessory, applying species-specific
+ * placement and optional Clover ear-position compatibility adjustments.
+ */
+export function resolveHairAccessoryAnchor(
+  species: AnimalSpecies,
+  hairAccessory: HairAccessoryId,
+  earPosition: BunnyEarPositionId = 'upright-alert',
+): AccessoryAnchor {
+  const cfg = SPECIES_RIG_CONFIGS[species];
+  const base = cfg.accessories.hairByAccessory?.[hairAccessory] ?? cfg.accessories.hair;
+  if (species === 'bunny' && hairAccessory !== 'none') {
+    const adj = CLOVER_EAR_POSITION_ACCESSORY_SPECS[earPosition][hairAccessory];
+    return {
+      x: base.x + adj.dx,
+      y: base.y + adj.dy,
+      scale: base.scale,
+      rotRad: base.rotRad + adj.dRotRad,
+      behindFrontEar: adj.behindFrontEar,
+    };
+  }
+  return base;
 }
