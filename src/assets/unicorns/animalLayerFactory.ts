@@ -651,21 +651,7 @@ function drawHornOrCrest(
   }
 
   if (species === 'dinosaur') {
-    // Cute trio of bouncy pastel head crest plates
-    const plates = [
-      { x: 24, y: 86, r: 12 },
-      { x: 38, y: 68, r: 14 },
-      { x: 52, y: 56, r: 11 },
-    ];
-    for (const p of plates) {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = a.manePrimary;
-      ctx.fill();
-      ctx.strokeStyle = SOFT_INK;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
+    // Dino dorsal plates are already anchored cleanly along the neck and tail
     return;
   }
 
