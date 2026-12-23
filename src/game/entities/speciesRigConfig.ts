@@ -1,6 +1,7 @@
 import type {
   AnimalSpecies,
   BodyRegion,
+  HairAccessoryId,
   HairstyleId,
   HornDecorationId,
   TailStyleId,
@@ -59,6 +60,8 @@ export interface AccessoryAnchor {
   y: number;
   scale: number;
   rotRad: number;
+  /** When true, layers the accessory behind the near/front ear so headbands never clip through ears */
+  behindFrontEar?: boolean;
 }
 
 export interface SpeciesRigConfig {
@@ -99,6 +102,8 @@ export interface SpeciesRigConfig {
   /** Accessories anchored to headPivot (hair/horn) or torsoGroup (neck) */
   accessories: {
     hair: AccessoryAnchor;
+    /** Optional per-accessory overrides (e.g., arched headband vs crown vs bow vs clip) */
+    hairByAccessory?: Partial<Record<HairAccessoryId, AccessoryAnchor>>;
     neck: AccessoryAnchor;
     horn?: AccessoryAnchor;
   };
@@ -283,24 +288,24 @@ export const HORN_DECORATION_ANCHORS: Record<
 > = {
   'star-ring': {
     textureKey: 'acc-horn-star-ring',
-    x: 34,
-    y: -96,
-    scale: 0.34,
-    rotRad: 14 * DEG,
+    x: 28,
+    y: -88,
+    scale: 0.28,
+    rotRad: 18 * DEG,
   },
   'golden-swirl': {
     textureKey: 'acc-horn-charm',
-    x: 38,
-    y: -102,
-    scale: 0.36,
-    rotRad: 20 * DEG,
+    x: 30,
+    y: -92,
+    scale: 0.3,
+    rotRad: 22 * DEG,
   },
   'crystal-sparkle': {
     textureKey: 'acc-horn-crystal-sparkle',
     x: 24,
     y: -86,
-    scale: 0.34,
-    rotRad: 8 * DEG,
+    scale: 0.3,
+    rotRad: 10 * DEG,
   },
 };
 
@@ -414,6 +419,12 @@ export const SPECIES_RIG_CONFIGS: Record<AnimalSpecies, SpeciesRigConfig> = {
     },
     accessories: {
       hair: { x: 4, y: -88, scale: 0.42, rotRad: 0.08 },
+      hairByAccessory: {
+        'flower-crown': { x: 6, y: -86, scale: 0.42, rotRad: 0.08, behindFrontEar: true },
+        'pearl-ribbon': { x: -2, y: -64, scale: 0.39, rotRad: 0.04, behindFrontEar: true },
+        'butterfly-bow': { x: -12, y: -88, scale: 0.34, rotRad: -0.14 },
+        'star-clip': { x: -14, y: -74, scale: 0.28, rotRad: -0.12 },
+      },
       neck: { x: 54, y: -14, scale: 0.34, rotRad: 0.14 },
       horn: { x: 38, y: -102, scale: 0.36, rotRad: 0.34 },
     },
@@ -526,6 +537,12 @@ export const SPECIES_RIG_CONFIGS: Record<AnimalSpecies, SpeciesRigConfig> = {
     },
     accessories: {
       hair: { x: 10, y: -116, scale: 0.46, rotRad: 0.05 },
+      hairByAccessory: {
+        'flower-crown': { x: 12, y: -108, scale: 0.44, rotRad: 0.06 },
+        'pearl-ribbon': { x: -16, y: -86, scale: 0.38, rotRad: -0.34 },
+        'butterfly-bow': { x: 10, y: -112, scale: 0.36, rotRad: -0.08 },
+        'star-clip': { x: -8, y: -94, scale: 0.3, rotRad: -0.14 },
+      },
       neck: { x: 22, y: -18, scale: 0.42, rotRad: 0.04 },
     },
     bodyRegions: [
@@ -656,6 +673,12 @@ export const SPECIES_RIG_CONFIGS: Record<AnimalSpecies, SpeciesRigConfig> = {
     },
     accessories: {
       hair: { x: 4, y: -112, scale: 0.44, rotRad: 0 },
+      hairByAccessory: {
+        'flower-crown': { x: 4, y: -104, scale: 0.42, rotRad: 0, behindFrontEar: true },
+        'pearl-ribbon': { x: 2, y: -76, scale: 0.41, rotRad: 0, behindFrontEar: true },
+        'butterfly-bow': { x: -16, y: -102, scale: 0.34, rotRad: -0.18 },
+        'star-clip': { x: -20, y: -88, scale: 0.28, rotRad: -0.14 },
+      },
       neck: { x: 4, y: -8, scale: 0.44, rotRad: 0 },
     },
     bodyRegions: [
@@ -786,6 +809,12 @@ export const SPECIES_RIG_CONFIGS: Record<AnimalSpecies, SpeciesRigConfig> = {
     },
     accessories: {
       hair: { x: 4, y: -110, scale: 0.42, rotRad: 0.04 },
+      hairByAccessory: {
+        'flower-crown': { x: 6, y: -104, scale: 0.42, rotRad: 0.05, behindFrontEar: true },
+        'pearl-ribbon': { x: 0, y: -76, scale: 0.4, rotRad: 0.02, behindFrontEar: true },
+        'butterfly-bow': { x: -10, y: -104, scale: 0.34, rotRad: -0.12 },
+        'star-clip': { x: -14, y: -88, scale: 0.28, rotRad: -0.14 },
+      },
       neck: { x: 18, y: -16, scale: 0.38, rotRad: 0.04 },
     },
     bodyRegions: [
@@ -917,7 +946,13 @@ export const SPECIES_RIG_CONFIGS: Record<AnimalSpecies, SpeciesRigConfig> = {
       defaultEyeColor: '#8a5fd6',
     },
     accessories: {
-      hair: { x: 0, y: -102, scale: 0.42, rotRad: 0.04 },
+      hair: { x: 4, y: -88, scale: 0.4, rotRad: 0.04 },
+      hairByAccessory: {
+        'flower-crown': { x: 4, y: -86, scale: 0.4, rotRad: 0.04, behindFrontEar: true },
+        'pearl-ribbon': { x: 6, y: -64, scale: 0.44, rotRad: 0.04, behindFrontEar: true },
+        'butterfly-bow': { x: -14, y: -88, scale: 0.33, rotRad: -0.16 },
+        'star-clip': { x: -18, y: -76, scale: 0.28, rotRad: -0.16 },
+      },
       neck: { x: 32, y: 12, scale: 0.4, rotRad: 0.08 },
     },
     bodyRegions: [
@@ -1049,7 +1084,13 @@ export const SPECIES_RIG_CONFIGS: Record<AnimalSpecies, SpeciesRigConfig> = {
       defaultEyeColor: '#32b8b8',
     },
     accessories: {
-      hair: { x: 4, y: -96, scale: 0.4, rotRad: 0.04 },
+      hair: { x: 4, y: -92, scale: 0.4, rotRad: 0.04 },
+      hairByAccessory: {
+        'flower-crown': { x: 4, y: -88, scale: 0.4, rotRad: 0.04, behindFrontEar: true },
+        'pearl-ribbon': { x: 6, y: -66, scale: 0.44, rotRad: 0.04, behindFrontEar: true },
+        'butterfly-bow': { x: -14, y: -90, scale: 0.33, rotRad: -0.16 },
+        'star-clip': { x: -16, y: -76, scale: 0.28, rotRad: -0.14 },
+      },
       neck: { x: 38, y: -4, scale: 0.38, rotRad: 0.1 },
     },
     bodyRegions: [

@@ -3,6 +3,10 @@ import { AnimalRig } from '@/game/entities/AnimalRig';
 import { audioEngine } from '@/game/systems/audioEngine';
 import { gameEvents } from '@/game/systems/eventBus';
 import type { PhaserSharedState } from './BootScene';
+import {
+  computeGroundedFromBgImage,
+  SCENE_GROUND_PLACEMENTS,
+} from './scenePlacementConfig';
 
 export function fitCoverBackground(
   bg: Phaser.GameObjects.Image,
@@ -133,6 +137,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private layoutScene(width: number, height: number, animate: boolean): void {
+    this.cameras.main.setViewport(0, 0, width, height);
     if (this.bg) fitCoverBackground(this.bg, width, height);
     if (!this.animal) return;
 
@@ -140,24 +145,26 @@ export class TitleScene extends Phaser.Scene {
     this.animal.setVisible(showRig);
     if (!showRig) return;
 
-    const baseScale = Math.min(width / 1280, height / 800);
-    const isCompact = height < 500;
-    const targetX = width * 0.74;
-    const targetY = height * 0.6;
-    const targetScale = baseScale * (isCompact ? 0.96 : 1.1);
+    const t = computeGroundedFromBgImage(
+      this.bg,
+      width,
+      height,
+      SCENE_GROUND_PLACEMENTS.adopt,
+      this.animal.getFootOffsetLocalY(),
+    );
 
     if (animate) {
       this.tweens.add({
         targets: this.animal,
-        x: targetX,
-        y: targetY,
-        scaleX: targetScale,
-        scaleY: targetScale,
+        x: t.x,
+        y: t.y,
+        scaleX: t.scale,
+        scaleY: t.scale,
         duration: 300,
         ease: 'Cubic.easeOut',
       });
     } else {
-      this.animal.setPosition(targetX, targetY).setScale(targetScale);
+      this.animal.setPosition(t.x, t.y).setScale(t.scale, t.scale);
     }
   }
 

@@ -4,6 +4,10 @@ import { audioEngine } from '@/game/systems/audioEngine';
 import { gameEvents } from '@/game/systems/eventBus';
 import type { PhaserSharedState } from './BootScene';
 import { fitCoverBackground, spawnSparkleBurst } from './TitleScene';
+import {
+  computeGroundedFromBgImage,
+  SCENE_GROUND_PLACEMENTS,
+} from './scenePlacementConfig';
 
 export class ValleyHubScene extends Phaser.Scene {
   private bg: Phaser.GameObjects.Image | null = null;
@@ -69,6 +73,7 @@ export class ValleyHubScene extends Phaser.Scene {
     this.unsubUpdate = gameEvents.on('animal:update', ({ species, appearance }) => {
       if (this.animal) {
         this.animal.setAnimal(species, appearance);
+        this.layoutScene(this.scale.width, this.scale.height);
         this.animal.playHappyReaction();
       }
     });
@@ -81,10 +86,17 @@ export class ValleyHubScene extends Phaser.Scene {
   }
 
   private layoutScene(width: number, height: number): void {
+    this.cameras.main.setViewport(0, 0, width, height);
     if (this.bg) fitCoverBackground(this.bg, width, height);
     if (!this.animal) return;
-    const baseScale = Math.min(width / 1280, height / 800);
-    this.animal.setPosition(width * 0.47, height * 0.64).setScale(baseScale * 0.92);
+    const t = computeGroundedFromBgImage(
+      this.bg,
+      width,
+      height,
+      SCENE_GROUND_PLACEMENTS.valley,
+      this.animal.getFootOffsetLocalY(),
+    );
+    this.animal.setPosition(t.x, t.y).setScale(t.scale, t.scale);
   }
 
   public update(time: number, delta: number): void {

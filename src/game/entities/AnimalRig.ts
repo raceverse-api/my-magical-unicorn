@@ -258,18 +258,29 @@ export class AnimalRig extends Phaser.GameObjects.Container {
       this.headPivot.add(this.pFrontMane);
     }
 
+    const hairAnchor =
+      cfg.accessories.hairByAccessory?.[this.appearance.hairAccessory] ?? cfg.accessories.hair;
+
+    if (bundle.hairAccessory && hairAnchor.behindFrontEar) {
+      this.pHairAcc = this.scene.add
+        .image(hairAnchor.x, hairAnchor.y, bundle.hairAccessory)
+        .setScale(hairAnchor.scale)
+        .setOrigin(0.5, 0.5)
+        .setRotation(hairAnchor.rotRad);
+      this.headPivot.add(this.pHairAcc);
+    }
+
     if (!cfg.earFrontBehindHead && cfg.earFront && bundle.earFront) {
       this.pEarFront = this.createPartImage(bundle.earFront, cfg.earFront);
       this.headPivot.add(this.pEarFront);
     }
 
-    if (bundle.hairAccessory) {
-      const ha = cfg.accessories.hair;
+    if (bundle.hairAccessory && !hairAnchor.behindFrontEar) {
       this.pHairAcc = this.scene.add
-        .image(ha.x, ha.y, bundle.hairAccessory)
-        .setScale(ha.scale)
+        .image(hairAnchor.x, hairAnchor.y, bundle.hairAccessory)
+        .setScale(hairAnchor.scale)
         .setOrigin(0.5, 0.5)
-        .setRotation(ha.rotRad);
+        .setRotation(hairAnchor.rotRad);
       this.headPivot.add(this.pHairAcc);
     }
 
@@ -317,6 +328,14 @@ export class AnimalRig extends Phaser.GameObjects.Container {
 
   public playSneeze(): void {
     this.animator.triggerSneeze();
+  }
+
+  public getFootOffsetLocalY(): number {
+    return this.rigConfig.shadow.y;
+  }
+
+  public getActiveLeafAnchors(): Array<{ dx: number; dy: number; rot: number }> {
+    return this.rigConfig.leafAnchors;
   }
 
   public getActiveBodyRegions(): RegionHitEllipse[] {

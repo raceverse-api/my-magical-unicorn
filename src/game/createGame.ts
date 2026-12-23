@@ -122,6 +122,39 @@ export function createUnicornGame(
     });
   };
 
+  const syncCanvasToViewport = () => {
+    const rect = parent.getBoundingClientRect();
+    const nextW = Math.max(320, Math.round(rect.width || window.innerWidth));
+    const nextH = Math.max(240, Math.round(rect.height || window.innerHeight));
+    if (game.scale.width !== nextW || game.scale.height !== nextH) {
+      game.scale.resize(nextW, nextH);
+    }
+    // Keep Phaser canvas CSS dimensions locked 1:1 with the logical buffer to prevent orientation stretch
+    if (game.canvas) {
+      game.canvas.style.width = `${nextW}px`;
+      game.canvas.style.height = `${nextH}px`;
+    }
+  };
+
+  let settleTimers: number[] = [];
+  const scheduleOrientationSync = () => {
+    syncCanvasToViewport();
+    settleTimers.forEach((id) => window.clearTimeout(id));
+    settleTimers = [
+      window.setTimeout(syncCanvasToViewport, 120),
+      window.setTimeout(syncCanvasToViewport, 320),
+    ];
+  };
+
+  const resizeObserver =
+    typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => syncCanvasToViewport())
+      : null;
+  resizeObserver?.observe(parent);
+  window.addEventListener('orientationchange', scheduleOrientationSync);
+  window.addEventListener('resize', syncCanvasToViewport);
+  window.visualViewport?.addEventListener('resize', syncCanvasToViewport);
+
   const unsubNav = gameEvents.on('scene:navigate', ({ scene, levelId }) => {
     navigate(scene, levelId);
   });
@@ -132,6 +165,11 @@ export function createUnicornGame(
     updateAnimal,
     destroy: () => {
       unsubNav();
+      resizeObserver?.disconnect();
+      window.removeEventListener('orientationchange', scheduleOrientationSync);
+      window.removeEventListener('resize', syncCanvasToViewport);
+      window.visualViewport?.removeEventListener('resize', syncCanvasToViewport);
+      settleTimers.forEach((id) => window.clearTimeout(id));
       game.destroy(true);
     },
   };
