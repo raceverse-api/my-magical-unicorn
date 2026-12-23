@@ -1,237 +1,341 @@
 import React from 'react';
+import type { SpaToolId } from '@/data/types';
+
+export type MonoIconName =
+  | 'play'
+  | 'back'
+  | 'home'
+  | 'sound'
+  | 'sound-off'
+  | 'settings'
+  | 'star'
+  | 'star-solid'
+  | 'leaf'
+  | 'shower'
+  | 'shampoo'
+  | 'sponge'
+  | 'towel'
+  | 'brush'
+  | 'feather'
+  | 'treat'
+  | 'bow'
+  | 'palette'
+  | 'sparkles'
+  | 'lock'
+  | 'check'
+  | 'replay'
+  | 'paw'
+  | 'compass'
+  | 'flower'
+  | 'tulip'
+  | 'crown'
+  | 'gamepad'
+  | 'camera'
+  | 'heart'
+  | 'droplet'
+  | 'moon'
+  | 'dice'
+  | 'boat';
 
 interface IconProps {
+  name: MonoIconName;
   size?: number;
   className?: string;
 }
 
-export const StarIcon: React.FC<IconProps> = ({ size = 24, className }) => (
-  <svg width={size} height={size} viewBox="0 0 28 28" fill="none" className={className} aria-hidden="true">
-    <path
-      d="M14 2.5L17.4 9.7L25.2 10.7L19.5 16.1L20.9 23.9L14 20.1L7.1 23.9L8.5 16.1L2.8 10.7L10.6 9.7L14 2.5Z"
-      fill="url(#rv-star-grad)"
-      stroke="#d4891c"
-      strokeWidth="1.6"
-      strokeLinejoin="round"
-    />
-    <defs>
-      <linearGradient id="rv-star-grad" x1="14" y1="2.5" x2="14" y2="24" gradientUnits="userSpaceOnUse">
-        <stop stopColor="#fff5a8" />
-        <stop offset="0.55" stopColor="#ffcb47" />
-        <stop offset="1" stopColor="#f59e24" />
-      </linearGradient>
-    </defs>
-  </svg>
-);
+/**
+ * Unified Monochrome Icon System (24x24 optical grid, uniform 2px rounded stroke,
+ * single-color currentColor — adapts automatically to light glass or dark scrims).
+ */
+export const MonoIcon: React.FC<IconProps> = ({ name, size = 22, className }) => {
+  const baseProps: React.SVGProps<SVGSVGElement> = {
+    width: size,
+    height: size,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 2,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    className,
+    'aria-hidden': true,
+  };
 
-export const SoundIcon: React.FC<IconProps & { muted?: boolean }> = ({
-  size = 24,
-  muted = false,
-  className,
-}) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <path
-      d="M11 5L6.5 9H3.5C2.95 9 2.5 9.45 2.5 10V14C2.5 14.55 2.95 15 3.5 15H6.5L11 19V5Z"
-      fill="currentColor"
-    />
-    {muted ? (
-      <path
-        d="M16 9L21 15M21 9L16 15"
-        stroke="currentColor"
-        strokeWidth="2.4"
-        strokeLinecap="round"
-      />
-    ) : (
-      <>
-        <path
-          d="M15.2 8.8C16.7 10.3 16.7 13.7 15.2 15.2"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-        />
-        <path
-          d="M18.2 6.2C21.2 9.2 21.2 14.8 18.2 17.8"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-        />
-      </>
-    )}
-  </svg>
-);
-
-export const SettingsIcon: React.FC<IconProps> = ({ size = 24, className }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <circle cx="12" cy="12" r="3.4" stroke="currentColor" strokeWidth="2.2" />
-    <path
-      d="M12 2.8V5.1M12 18.9V21.2M4.9 4.9L6.6 6.6M17.4 17.4L19.1 19.1M2.8 12H5.1M18.9 12H21.2M4.9 19.1L6.6 17.4M17.4 6.6L19.1 4.9"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
-export const HomeIcon: React.FC<IconProps> = ({ size = 24, className }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <path
-      d="M3.5 10.8L12 3.8L20.5 10.8V19.2C20.5 20.1 19.8 20.8 18.9 20.8H5.1C4.2 20.8 3.5 20.1 3.5 19.2V10.8Z"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinejoin="round"
-    />
-    <path d="M9.5 20.8V14.2H14.5V20.8" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" />
-  </svg>
-);
-
-export const BackIcon: React.FC<IconProps> = ({ size = 24, className }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <path
-      d="M15.5 5.5L8.5 12L15.5 18.5"
-      stroke="currentColor"
-      strokeWidth="2.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    />
-  </svg>
-);
-
-export const SparkleDiceIcon: React.FC<IconProps> = ({ size = 22, className }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <rect x="3.5" y="3.5" width="17" height="17" rx="4.5" stroke="currentColor" strokeWidth="2.2" />
-    <circle cx="9" cy="9" r="1.5" fill="currentColor" />
-    <circle cx="15" cy="9" r="1.5" fill="currentColor" />
-    <circle cx="12" cy="12" r="1.5" fill="currentColor" />
-    <circle cx="9" cy="15" r="1.5" fill="currentColor" />
-    <circle cx="15" cy="15" r="1.5" fill="currentColor" />
-  </svg>
-);
-
-export const HeartIcon: React.FC<IconProps> = ({ size = 18, className }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <path
-      d="M12 20.6C12 20.6 4 15.4 4 9.4C4 6.6 6.2 4.5 8.8 4.5C10.4 4.5 11.4 5.3 12 6.4C12.6 5.3 13.6 4.5 15.2 4.5C17.8 4.5 20 6.6 20 9.4C20 15.4 12 20.6 12 20.6Z"
-      fill="#ff6ea8"
-      stroke="#d94884"
-      strokeWidth="1.6"
-    />
-  </svg>
-);
-
-export const DropletIcon: React.FC<IconProps> = ({ size = 18, className }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <path
-      d="M12 3.2C12 3.2 5.5 10.6 5.5 15C5.5 18.6 8.4 21.2 12 21.2C15.6 21.2 18.5 18.6 18.5 15C18.5 10.6 12 3.2 12 3.2Z"
-      fill="#46c8e8"
-      stroke="#2396b8"
-      strokeWidth="1.6"
-    />
-    <path d="M9.5 14.5C9.5 16.1 10.4 17.3 11.7 17.7" stroke="#ffffff" strokeWidth="1.8" strokeLinecap="round" />
-  </svg>
-);
-
-export const SunIcon: React.FC<IconProps> = ({ size = 18, className }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
-    <circle cx="12" cy="12" r="4.8" fill="#ffb838" stroke="#d98712" strokeWidth="1.6" />
-    <path
-      d="M12 3V5.2M12 18.8V21M3 12H5.2M18.8 12H21M5.6 5.6L7.2 7.2M16.8 16.8L18.4 18.4M5.6 18.4L7.2 16.8M16.8 7.2L18.4 5.6"
-      stroke="#e39a1c"
-      strokeWidth="2"
-      strokeLinecap="round"
-    />
-  </svg>
-);
-
-export const SpaToolSvg: React.FC<{
-  tool:
-    | 'hand'
-    | 'shower'
-    | 'shampoo'
-    | 'sponge'
-    | 'towel'
-    | 'brush'
-    | 'tickle'
-    | 'treat'
-    | 'accessory';
-  size?: number;
-}> = ({ tool, size = 32 }) => {
-  switch (tool) {
-    case 'hand':
+  switch (name) {
+    case 'play':
       return (
-        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <svg {...baseProps}>
+          <polygon points="7 5 19 12 7 19 7 5" fill="currentColor" stroke="none" />
+        </svg>
+      );
+    case 'back':
+      return (
+        <svg {...baseProps}>
+          <path d="M15 6l-6 6 6 6" />
+        </svg>
+      );
+    case 'home':
+      return (
+        <svg {...baseProps}>
+          <path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-8.5z" />
+          <path d="M9.5 20.5V14h5v6.5" />
+        </svg>
+      );
+    case 'sound':
+      return (
+        <svg {...baseProps}>
+          <path d="M11 5L6 9H3v6h3l5 4V5z" />
+          <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+          <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+        </svg>
+      );
+    case 'sound-off':
+      return (
+        <svg {...baseProps}>
+          <path d="M11 5L6 9H3v6h3l5 4V5z" />
+          <path d="M16 9l5 6M21 9l-5 6" />
+        </svg>
+      );
+    case 'settings':
+      return (
+        <svg {...baseProps}>
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 2.5v2.5M12 19v2.5M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2.5 12H5M19 12h2.5M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" />
+        </svg>
+      );
+    case 'star':
+      return (
+        <svg {...baseProps}>
+          <path d="M12 3l2.7 5.6 6.2.9-4.5 4.3 1.1 6.2L12 17l-5.5 3 1.1-6.2-4.5-4.3 6.2-.9L12 3z" />
+        </svg>
+      );
+    case 'star-solid':
+      return (
+        <svg {...baseProps}>
           <path
-            d="M8 28Q10 10 28 8Q26 26 8 28Z"
-            fill="#6ed48a"
-            stroke="#2f854b"
-            strokeWidth="2"
+            d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.5z"
+            fill="currentColor"
+            stroke="none"
           />
-          <path d="M10 26L24 12" stroke="#2f854b" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'leaf':
+      return (
+        <svg {...baseProps}>
+          <path d="M5 19C6 10 11 5 19 5c0 8-5 13-14 14z" />
+          <path d="M5 19l9-9" />
         </svg>
       );
     case 'shower':
       return (
-        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <path d="M12 18L22 8C24.5 5.5 28.5 7 29.5 10L18 21.5L12 18Z" fill="#7fd8f5" stroke="#2f8cb0" strokeWidth="2" />
-          <path d="M8 28L15 20" stroke="#9ec4d9" strokeWidth="3.5" strokeLinecap="round" />
-          <circle cx="24" cy="24" r="2" fill="#46c8e8" />
-          <circle cx="29" cy="21" r="2" fill="#46c8e8" />
-          <circle cx="27" cy="29" r="2" fill="#46c8e8" />
+        <svg {...baseProps}>
+          <path d="M7 11l7-7a3 3 0 0 1 4 4l-7 7-4-4z" />
+          <path d="M4 20l4-4" />
+          <path d="M15 15v2M18 13v2M17 18v2" />
         </svg>
       );
     case 'shampoo':
       return (
-        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <rect x="10" y="12" width="16" height="19" rx="6" fill="#ff8cc6" stroke="#c94b8c" strokeWidth="2" />
-          <rect x="14" y="6" width="8" height="6" rx="2" fill="#ffd966" stroke="#c98d1a" strokeWidth="1.8" />
-          <circle cx="18" cy="21" r="4" fill="#fff2fa" />
+        <svg {...baseProps}>
+          <rect x="7" y="8" width="10" height="13" rx="3" />
+          <path d="M10 8V5h4v3" />
+          <circle cx="12" cy="14" r="2" />
         </svg>
       );
     case 'sponge':
       return (
-        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <rect x="5" y="10" width="26" height="16" rx="7" fill="#ffe169" stroke="#d49b1a" strokeWidth="2" />
-          <circle cx="12" cy="16" r="2" fill="#e6a82e" />
-          <circle cx="20" cy="20" r="2.2" fill="#e6a82e" />
-          <circle cx="25" cy="15" r="1.7" fill="#e6a82e" />
+        <svg {...baseProps}>
+          <rect x="3" y="7" width="18" height="10" rx="5" />
+          <circle cx="8.5" cy="11" r="0.8" fill="currentColor" />
+          <circle cx="12.5" cy="13.5" r="0.8" fill="currentColor" />
+          <circle cx="16" cy="10.5" r="0.8" fill="currentColor" />
         </svg>
       );
     case 'towel':
       return (
-        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <rect x="7" y="8" width="22" height="20" rx="5" fill="#d9c2ff" stroke="#7c5ce6" strokeWidth="2" />
-          <path d="M7 22H29" stroke="#ffffff" strokeWidth="3" />
-          <path d="M11 14H25" stroke="#b291f7" strokeWidth="2" strokeLinecap="round" />
+        <svg {...baseProps}>
+          <rect x="5" y="5" width="14" height="14" rx="3" />
+          <path d="M5 14h14M9 9h6" />
         </svg>
       );
     case 'brush':
       return (
-        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <ellipse cx="22" cy="13" rx="9" ry="6.5" transform="rotate(-30 22 13)" fill="#ff82b8" stroke="#bf417b" strokeWidth="2" />
-          <path d="M16 19L8 28" stroke="#b992ff" strokeWidth="4.5" strokeLinecap="round" />
+        <svg {...baseProps}>
+          <ellipse cx="15" cy="9" rx="5.5" ry="4" transform="rotate(-35 15 9)" />
+          <path d="M11 13l-6 6" />
         </svg>
       );
-    case 'tickle':
+    case 'feather':
       return (
-        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <path d="M9 28C12 16 18 9 29 7C27 18 20 24 9 28Z" fill="#ffb8e0" stroke="#c94b8c" strokeWidth="2" />
-          <path d="M9 28L25 11" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+        <svg {...baseProps}>
+          <path d="M5 19c2-7 6-12 14-14-2 8-7 12-14 14z" />
+          <path d="M5 19L15 9" />
         </svg>
       );
     case 'treat':
       return (
-        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <circle cx="18" cy="21" r="10" fill="#ff6b98" stroke="#c23664" strokeWidth="2" />
-          <ellipse cx="18" cy="9" rx="6" ry="3.2" fill="#56d18a" stroke="#2d8f56" strokeWidth="1.6" />
-          <circle cx="14" cy="18" r="2" fill="#ffd6e5" />
+        <svg {...baseProps}>
+          <circle cx="12" cy="14" r="6" />
+          <path d="M12 8c0-2.5 2-4 4-4" />
+          <path d="M12 8c0-2-1.8-3.5-3.5-3.5" />
         </svg>
       );
-    case 'accessory':
+    case 'bow':
       return (
-        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <ellipse cx="12" cy="18" rx="7" ry="5" transform="rotate(-18 12 18)" fill="#ff6ea8" stroke="#bf3872" strokeWidth="2" />
-          <ellipse cx="24" cy="18" rx="7" ry="5" transform="rotate(18 24 18)" fill="#ff6ea8" stroke="#bf3872" strokeWidth="2" />
-          <circle cx="18" cy="18" r="3.8" fill="#ffd966" stroke="#c98818" strokeWidth="1.8" />
+        <svg {...baseProps}>
+          <path d="M12 12c-3-4-7-4-7 0s4 4 7 0z" />
+          <path d="M12 12c3-4 7-4 7 0s-4 4-7 0z" />
+          <circle cx="12" cy="12" r="1.5" />
+        </svg>
+      );
+    case 'palette':
+      return (
+        <svg {...baseProps}>
+          <path d="M12 3a9 9 0 1 0 0 18h1.5a2.5 2.5 0 0 0 0-5H13a2 2 0 0 1 0-4h4a4 4 0 0 0 0-8h-5z" />
+          <circle cx="8" cy="10" r="0.9" fill="currentColor" />
+          <circle cx="11" cy="7.5" r="0.9" fill="currentColor" />
+          <circle cx="15" cy="8.5" r="0.9" fill="currentColor" />
+        </svg>
+      );
+    case 'sparkles':
+      return (
+        <svg {...baseProps}>
+          <path d="M12 3l1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6L12 3z" />
+          <path d="M18.5 15l.7 2.3 2.3.7-2.3.7-.7 2.3-.7-2.3-2.3-.7 2.3-.7.7-2.3z" />
+        </svg>
+      );
+    case 'lock':
+      return (
+        <svg {...baseProps}>
+          <rect x="5" y="11" width="14" height="9" rx="2.5" />
+          <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+        </svg>
+      );
+    case 'check':
+      return (
+        <svg {...baseProps}>
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+      );
+    case 'replay':
+      return (
+        <svg {...baseProps}>
+          <path d="M4 12a8 8 0 1 0 2.3-5.6L4 9" />
+          <path d="M4 4v5h5" />
+        </svg>
+      );
+    case 'paw':
+      return (
+        <svg {...baseProps}>
+          <circle cx="8" cy="8.5" r="1.5" />
+          <circle cx="12" cy="6.5" r="1.5" />
+          <circle cx="16" cy="8.5" r="1.5" />
+          <path d="M12 11.5c-3 0-5 2.2-5 4.5 0 1.6 1.2 2.5 2.8 2.5h4.4c1.6 0 2.8-.9 2.8-2.5 0-2.3-2-4.5-5-4.5z" />
+        </svg>
+      );
+    case 'compass':
+      return (
+        <svg {...baseProps}>
+          <circle cx="12" cy="12" r="9" />
+          <polygon points="10 10 16 8 14 14 8 16 10 10" />
+        </svg>
+      );
+    case 'flower':
+      return (
+        <svg {...baseProps}>
+          <circle cx="12" cy="12" r="2.5" />
+          <path d="M12 4.5a2.5 2.5 0 0 1 2.5 4.2A2.5 2.5 0 0 1 19 12a2.5 2.5 0 0 1-4.5 3.3A2.5 2.5 0 0 1 12 19.5a2.5 2.5 0 0 1-2.5-4.2A2.5 2.5 0 0 1 5 12a2.5 2.5 0 0 1 4.5-3.3A2.5 2.5 0 0 1 12 4.5z" />
+        </svg>
+      );
+    case 'tulip':
+      return (
+        <svg {...baseProps}>
+          <path d="M12 21v-8" />
+          <path d="M12 13c-4 0-6-3-6-7l3 2 3-4 3 4 3-2c0 4-2 7-6 7z" />
+          <path d="M12 18c-2 0-4-1-5-3" />
+          <path d="M12 18c2 0 4-1 5-3" />
+        </svg>
+      );
+    case 'crown':
+      return (
+        <svg {...baseProps}>
+          <path d="M3 17l2-9 4.5 4L12 6l2.5 6L19 8l2 9H3z" />
+        </svg>
+      );
+    case 'gamepad':
+      return (
+        <svg {...baseProps}>
+          <rect x="3" y="7" width="18" height="10" rx="5" />
+          <path d="M8 10v4M6 12h4" />
+          <circle cx="15.5" cy="11" r="0.8" fill="currentColor" />
+          <circle cx="17.5" cy="13" r="0.8" fill="currentColor" />
+        </svg>
+      );
+    case 'camera':
+      return (
+        <svg {...baseProps}>
+          <path d="M4 8h3l2-2.5h6L17 8h3a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 4 8z" />
+          <circle cx="12" cy="13.5" r="3.2" />
+        </svg>
+      );
+    case 'heart':
+      return (
+        <svg {...baseProps}>
+          <path d="M12 20s-7.5-4.8-7.5-10.2C4.5 7 6.6 5 9.2 5c1.5 0 2.4.8 2.8 1.8C12.4 5.8 13.3 5 14.8 5 17.4 5 19.5 7 19.5 9.8 19.5 15.2 12 20 12 20z" />
+        </svg>
+      );
+    case 'droplet':
+      return (
+        <svg {...baseProps}>
+          <path d="M12 3.5S6 10.5 6 14.8a6 6 0 0 0 12 0C18 10.5 12 3.5 12 3.5z" />
+        </svg>
+      );
+    case 'moon':
+      return (
+        <svg {...baseProps}>
+          <path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z" />
+        </svg>
+      );
+    case 'dice':
+      return (
+        <svg {...baseProps}>
+          <rect x="4" y="4" width="16" height="16" rx="3.5" />
+          <circle cx="9" cy="9" r="1" fill="currentColor" />
+          <circle cx="15" cy="9" r="1" fill="currentColor" />
+          <circle cx="12" cy="12" r="1" fill="currentColor" />
+          <circle cx="9" cy="15" r="1" fill="currentColor" />
+          <circle cx="15" cy="15" r="1" fill="currentColor" />
+        </svg>
+      );
+    case 'boat':
+      return (
+        <svg {...baseProps}>
+          <path d="M3 15h18l-2.5 4H5.5L3 15z" />
+          <path d="M12 15V6l5 6h-5" />
         </svg>
       );
   }
 };
+
+export function spaToolToIconName(tool: SpaToolId): MonoIconName {
+  switch (tool) {
+    case 'hand':
+      return 'leaf';
+    case 'shower':
+      return 'shower';
+    case 'shampoo':
+      return 'shampoo';
+    case 'sponge':
+      return 'sponge';
+    case 'towel':
+      return 'towel';
+    case 'brush':
+      return 'brush';
+    case 'tickle':
+      return 'feather';
+    case 'treat':
+      return 'treat';
+    case 'accessory':
+      return 'bow';
+  }
+}

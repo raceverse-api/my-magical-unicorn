@@ -1,12 +1,16 @@
 import type {
+  AalsmeerProgress,
   AnimalAppearance,
   AnimalId,
+  GardenFlowerType,
+  GardenPlotState,
   LevelId,
   PlayerProfileData,
   PlayerProfileId,
   SaveData,
   SaveDataV1,
-  SaveDataV2,
+  SaveDataV3,
+  SavedBouquet,
 } from '@/data/types';
 import {
   ALL_ANIMAL_IDS,
@@ -20,11 +24,13 @@ const DB_NAME = 'rainbow-valley-db';
 const DB_VERSION = 1;
 const STORE_NAME = 'saves';
 const SAVE_KEY = 'current';
-const LOCAL_STORAGE_FALLBACK_KEY = 'rainbow-valley-save-v2';
+const LOCAL_STORAGE_FALLBACK_KEY = 'rainbow-valley-save-v3';
+const LEGACY_V2_STORAGE_KEY = 'rainbow-valley-save-v2';
 const LEGACY_V1_STORAGE_KEY = 'rainbow-valley-save-v1';
 
 const VALID_PROFILE_IDS: PlayerProfileId[] = ['sarah', 'kate', 'liz'];
 const VALID_LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6];
+const VALID_FLOWERS: GardenFlowerType[] = ['rainbow', 'moon', 'star', 'crystal'];
 
 function clamp(n: unknown, min: number, max: number, fallback: number): number {
   if (typeof n !== 'number' || Number.isNaN(n)) return fallback;
@@ -37,6 +43,55 @@ function isValidAnimalId(id: unknown): id is AnimalId {
 
 function isValidProfileId(id: unknown): id is PlayerProfileId {
   return typeof id === 'string' && VALID_PROFILE_IDS.includes(id as PlayerProfileId);
+}
+
+function createEmptyPlots(count = 4): GardenPlotState[] {
+  return Array.from({ length: count }, (_, id) => ({
+    id,
+    flowerType: null,
+    stage: 0,
+  }));
+}
+
+function createDefaultAalsmeer(): AalsmeerProgress {
+  return {
+    pickedFlowers: 0,
+    savedBouquets: [],
+    canalCompletedCount: 0,
+    greenhousePlots: createEmptyPlots(4),
+    festivalCount: 0,
+  };
+}
+
+function sanitizePlots(raw: unknown, count = 4): GardenPlotState[] {
+  if (!Array.isArray(raw)) return createEmptyPlots(count);
+  return Array.from({ length: count }, (_, idx) => {
+    const item = raw[idx] && typeof raw[idx] === 'object' ? (raw[idx] as Record<string, unknown>) : {};
+    const ft = VALID_FLOWERS.includes(item.flowerType as GardenFlowerType)
+      ? (item.flowerType as GardenFlowerType)
+      : null;
+    return {
+      id: idx,
+      flowerType: ft,
+      stage: ft ? Math.floor(clamp(item.stage, 1, 3, 1)) : 0,
+    };
+  });
+}
+
+function sanitizeBouquets(raw: unknown): SavedBouquet[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((b): b is Record<string, unknown> => Boolean(b && typeof b === 'object'))
+    .slice(0, 16)
+    .map((b, idx) => ({
+      id: typeof b.id === 'string' ? b.id : `bouquet-${idx}`,
+      flowers: Array.isArray(b.flowers)
+        ? b.flowers.filter((f): f is string => typeof f === 'string').slice(0, 8)
+        : [],
+      wrapColor: typeof b.wrapColor === 'string' ? b.wrapColor : '#ffe5f1',
+      ribbonColor: typeof b.ribbonColor === 'string' ? b.ribbonColor : '#ff6ea8',
+      createdAt: typeof b.createdAt === 'number' ? b.createdAt : Date.now(),
+    }));
 }
 
 export function createDefaultProfileData(profileId: PlayerProfileId): PlayerProfileData {
@@ -69,6 +124,15 @@ export function createDefaultProfileData(profileId: PlayerProfileId): PlayerProf
     completedLevels: [],
     levelBestStars: {},
     unlockedDecorations: [],
+    gardenPlots: createEmptyPlots(4),
+    castleFoundItems: [],
+    castleDecor: {},
+    miniGameBestScores: {
+      bubbleCatch: 0,
+      butterflyChase: 0,
+      magicalMemory: 0,
+    },
+    aalsmeer: createDefaultAalsmeer(),
     settings: {
       musicVolume: 0.42,
       sfxVolume: 0.78,
@@ -77,9 +141,9 @@ export function createDefaultProfileData(profileId: PlayerProfileId): PlayerProf
   };
 }
 
-export function createDefaultSaveData(): SaveDataV2 {
+export function createDefaultSaveData(): SaveDataV3 {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     updatedAt: Date.now(),
     activeProfileId: null,
     profiles: {
@@ -160,6 +224,14 @@ function sanitizeProfile(profileId: PlayerProfileId, raw: unknown): PlayerProfil
     candidate.settings && typeof candidate.settings === 'object'
       ? (candidate.settings as Record<string, unknown>)
       : {};
+  const rawMini =
+    candidate.miniGameBestScores && typeof candidate.miniGameBestScores === 'object'
+      ? (candidate.miniGameBestScores as Record<string, unknown>)
+      : {};
+  const rawAalsmeer =
+    candidate.aalsmeer && typeof candidate.aalsmeer === 'object'
+      ? (candidate.aalsmeer as Record<string, unknown>)
+      : {};
 
   return {
     id: profileId,
@@ -186,6 +258,30 @@ function sanitizeProfile(profileId: PlayerProfileId, raw: unknown): PlayerProfil
     unlockedDecorations: Array.isArray(candidate.unlockedDecorations)
       ? candidate.unlockedDecorations.filter((d): d is string => typeof d === 'string')
       : defaults.unlockedDecorations,
+    gardenPlots: sanitizePlots(candidate.gardenPlots, 4),
+    castleFoundItems: Array.isArray(candidate.castleFoundItems)
+      ? candidate.castleFoundItems.filter((i): i is string => typeof i === 'string')
+      : [],
+    castleDecor:
+      candidate.castleDecor && typeof candidate.castleDecor === 'object'
+        ? Object.fromEntries(
+            Object.entries(candidate.castleDecor as Record<string, unknown>).filter(
+              ([, v]) => typeof v === 'string',
+            ) as Array<[string, string]>,
+          )
+        : {},
+    miniGameBestScores: {
+      bubbleCatch: Math.floor(clamp(rawMini.bubbleCatch, 0, 99999, 0)),
+      butterflyChase: Math.floor(clamp(rawMini.butterflyChase, 0, 99999, 0)),
+      magicalMemory: Math.floor(clamp(rawMini.magicalMemory, 0, 99999, 0)),
+    },
+    aalsmeer: {
+      pickedFlowers: Math.floor(clamp(rawAalsmeer.pickedFlowers, 0, 99999, 0)),
+      savedBouquets: sanitizeBouquets(rawAalsmeer.savedBouquets),
+      canalCompletedCount: Math.floor(clamp(rawAalsmeer.canalCompletedCount, 0, 99999, 0)),
+      greenhousePlots: sanitizePlots(rawAalsmeer.greenhousePlots, 4),
+      festivalCount: Math.floor(clamp(rawAalsmeer.festivalCount, 0, 99999, 0)),
+    },
     settings: {
       musicVolume: clamp(rawSettings.musicVolume, 0, 1, defaults.settings.musicVolume),
       sfxVolume: clamp(rawSettings.sfxVolume, 0, 1, defaults.settings.sfxVolume),
@@ -194,7 +290,7 @@ function sanitizeProfile(profileId: PlayerProfileId, raw: unknown): PlayerProfil
   };
 }
 
-function migrateV1ToV2(v1: Partial<SaveDataV1>): SaveDataV2 {
+function migrateV1ToV3(v1: Partial<SaveDataV1>): SaveDataV3 {
   const base = createDefaultSaveData();
   const sarah = createDefaultProfileData('sarah');
 
@@ -251,8 +347,8 @@ function migrateV1ToV2(v1: Partial<SaveDataV1>): SaveDataV2 {
 }
 
 /**
- * Safely migrates V1 or V2 (or partial/corrupted) saves into a valid SaveDataV2
- * without losing any player progress.
+ * Safely migrates V1, V2, or V3 (or partial/corrupted) saves into SaveDataV3
+ * without losing any player progress across Sarah, Kate, and Liz.
  */
 export function migrateAndValidateSave(raw: unknown): SaveData {
   const defaults = createDefaultSaveData();
@@ -262,9 +358,8 @@ export function migrateAndValidateSave(raw: unknown): SaveData {
 
   const candidate = raw as Record<string, unknown>;
 
-  // Handle legacy V1 save payloads cleanly
   if (candidate.schemaVersion === 1 || (!candidate.profiles && candidate.selectedUnicornId)) {
-    return migrateV1ToV2(candidate as Partial<SaveDataV1>);
+    return migrateV1ToV3(candidate as Partial<SaveDataV1>);
   }
 
   const rawProfiles =
@@ -273,7 +368,7 @@ export function migrateAndValidateSave(raw: unknown): SaveData {
       : {};
 
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     updatedAt: typeof candidate.updatedAt === 'number' ? candidate.updatedAt : Date.now(),
     activeProfileId: isValidProfileId(candidate.activeProfileId)
       ? candidate.activeProfileId
@@ -338,16 +433,14 @@ export async function loadSaveData(): Promise<SaveData> {
   }
 
   try {
-    const rawV2 = localStorage.getItem(LOCAL_STORAGE_FALLBACK_KEY);
-    if (rawV2) {
-      return migrateAndValidateSave(JSON.parse(rawV2));
-    }
+    const rawV3 = localStorage.getItem(LOCAL_STORAGE_FALLBACK_KEY);
+    if (rawV3) return migrateAndValidateSave(JSON.parse(rawV3));
+    const rawV2 = localStorage.getItem(LEGACY_V2_STORAGE_KEY);
+    if (rawV2) return migrateAndValidateSave(JSON.parse(rawV2));
     const rawV1 = localStorage.getItem(LEGACY_V1_STORAGE_KEY);
-    if (rawV1) {
-      return migrateAndValidateSave(JSON.parse(rawV1));
-    }
+    if (rawV1) return migrateAndValidateSave(JSON.parse(rawV1));
   } catch {
-    // Corrupted localStorage; recover cleanly
+    // Recover gracefully
   }
 
   return createDefaultSaveData();
@@ -362,7 +455,7 @@ export async function persistSaveData(data: SaveData): Promise<void> {
   try {
     localStorage.setItem(LOCAL_STORAGE_FALLBACK_KEY, JSON.stringify(normalized));
   } catch {
-    // Ignore storage quota errors
+    // Ignore quota errors
   }
 
   try {

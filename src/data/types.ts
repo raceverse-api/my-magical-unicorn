@@ -59,7 +59,8 @@ export type GameSceneId =
   | 'garden'
   | 'castle'
   | 'minigames'
-  | 'photo';
+  | 'photo'
+  | 'aalsmeer';
 
 export interface AnimalAppearance {
   bodyColor: string;
@@ -82,7 +83,6 @@ export interface AnimalAppearance {
   hornDecoration: HornDecorationId;
 }
 
-/** Alias kept for backwards compatibility with Phase 1/2 imports */
 export type UnicornAppearance = AnimalAppearance;
 
 export interface AnimalPreset {
@@ -98,22 +98,22 @@ export interface AnimalPreset {
 }
 
 export interface CareIndicators {
-  happiness: number; // 0..100
-  cleanliness: number; // 0..100
-  energy: number; // 0..100
+  happiness: number;
+  cleanliness: number;
+  energy: number;
 }
 
 export interface AudioSettings {
-  musicVolume: number; // 0..1
-  sfxVolume: number; // 0..1
+  musicVolume: number;
+  sfxVolume: number;
   muted: boolean;
 }
 
 export interface SpaRegionProgress {
-  dirt: number; // 0..1 (1 = dirty, 0 = clean)
-  wetness: number; // 0..1
-  soap: number; // 0..1
-  tangle: number; // 0..1 (mane/fur/tail)
+  dirt: number;
+  wetness: number;
+  soap: number;
+  tangle: number;
 }
 
 export type SpaStateByRegion = Record<BodyRegion, SpaRegionProgress>;
@@ -128,6 +128,30 @@ export type SpaToolId =
   | 'tickle'
   | 'treat'
   | 'accessory';
+
+export type GardenFlowerType = 'rainbow' | 'moon' | 'star' | 'crystal';
+
+export interface GardenPlotState {
+  id: number;
+  flowerType: GardenFlowerType | null;
+  stage: number; // 0 = empty, 1 = seed, 2 = sprout, 3 = full bloom
+}
+
+export interface SavedBouquet {
+  id: string;
+  flowers: string[];
+  wrapColor: string;
+  ribbonColor: string;
+  createdAt: number;
+}
+
+export interface AalsmeerProgress {
+  pickedFlowers: number;
+  savedBouquets: SavedBouquet[];
+  canalCompletedCount: number;
+  greenhousePlots: GardenPlotState[];
+  festivalCount: number;
+}
 
 export interface PlayerProfileData {
   id: PlayerProfileId;
@@ -145,17 +169,32 @@ export interface PlayerProfileData {
   completedLevels: LevelId[];
   levelBestStars: Partial<Record<LevelId, number>>;
   unlockedDecorations: string[];
+  gardenPlots: GardenPlotState[];
+  castleFoundItems: string[];
+  castleDecor: Record<string, string>;
+  miniGameBestScores: {
+    bubbleCatch: number;
+    butterflyChase: number;
+    magicalMemory: number;
+  };
+  aalsmeer: AalsmeerProgress;
   settings: AudioSettings;
+}
+
+export interface SaveDataV3 {
+  schemaVersion: 3;
+  updatedAt: number;
+  activeProfileId: PlayerProfileId | null;
+  profiles: Record<PlayerProfileId, PlayerProfileData>;
 }
 
 export interface SaveDataV2 {
   schemaVersion: 2;
   updatedAt: number;
   activeProfileId: PlayerProfileId | null;
-  profiles: Record<PlayerProfileId, PlayerProfileData>;
+  profiles: Record<PlayerProfileId, Partial<PlayerProfileData>>;
 }
 
-/** Legacy V1 save shape preserved for migration */
 export interface SaveDataV1 {
   schemaVersion: 1;
   updatedAt: number;
@@ -172,4 +211,4 @@ export interface SaveDataV1 {
   settings: AudioSettings;
 }
 
-export type SaveData = SaveDataV2;
+export type SaveData = SaveDataV3;

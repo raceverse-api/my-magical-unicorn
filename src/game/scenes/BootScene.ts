@@ -188,7 +188,6 @@ function createInteractiveParticleTextures(scene: Phaser.Scene): void {
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2;
       ctx.stroke();
-      // Cute berry leaf
       ctx.beginPath();
       ctx.ellipse(22, 9, 8, 4, -0.2, 0, Math.PI * 2);
       ctx.fillStyle = '#56d18a';
@@ -204,10 +203,13 @@ export class BootScene extends Phaser.Scene {
   }
 
   public preload(): void {
-    // Relative paths work identically on localhost AND GitHub Pages (/my-magical-unicorn/)
+    this.load.image('bg-home-kv', './assets/ui/home-key-visual.jpg');
     this.load.image('bg-title', './assets/backgrounds/title-valley.jpg');
     this.load.image('bg-valley', './assets/backgrounds/rainbow-valley-hub.jpg');
     this.load.image('bg-spa', './assets/backgrounds/spa-grotto.jpg');
+    this.load.image('bg-stable', './assets/backgrounds/cozy-stable.jpg');
+    this.load.image('bg-castle', './assets/backgrounds/rainbow-castle.jpg');
+    this.load.image('bg-aalsmeer', './assets/backgrounds/aalsmeer-village.jpg');
   }
 
   public create(): void {
@@ -226,6 +228,15 @@ export class BootScene extends Phaser.Scene {
       this.scene.start('SpaScene');
     } else if (target === 'salon') {
       this.scene.start('SalonScene');
+    } else if (
+      target === 'stable' ||
+      target === 'garden' ||
+      target === 'castle' ||
+      target === 'photo' ||
+      target === 'aalsmeer' ||
+      target === 'minigames'
+    ) {
+      this.scene.start('DestinationStageScene');
     } else {
       this.scene.start('TitleScene');
     }

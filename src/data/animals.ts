@@ -14,28 +14,28 @@ export const PLAYER_PROFILES: Array<{
   id: PlayerProfileId;
   displayName: string;
   avatarAccent: string;
-  badgeColor: string;
+  portraitSrc: string;
   defaultAnimal: AnimalId;
 }> = [
   {
     id: 'sarah',
     displayName: 'Sarah',
-    avatarAccent: '#ff6ea8',
-    badgeColor: '#fff0f7',
+    avatarAccent: '#ff7eb8',
+    portraitSrc: './assets/ui/portrait-luna.png',
     defaultAnimal: 'luna',
   },
   {
     id: 'kate',
     displayName: 'Kate',
-    avatarAccent: '#7c5ce6',
-    badgeColor: '#f3edff',
-    defaultAnimal: 'rosie',
+    avatarAccent: '#a685ff',
+    portraitSrc: './assets/ui/portrait-clover.jpg',
+    defaultAnimal: 'bunny',
   },
   {
     id: 'liz',
     displayName: 'Liz',
-    avatarAccent: '#3ec6e8',
-    badgeColor: '#ebfbff',
+    avatarAccent: '#52d1a0',
+    portraitSrc: './assets/ui/portrait-barnaby.jpg',
     defaultAnimal: 'dino',
   },
 ];
@@ -77,7 +77,7 @@ export const ANIMAL_PRESETS: Record<AnimalId, AnimalPreset> = {
     defaultName: 'Rosie',
     speciesLabel: 'Unicorn',
     tagline: 'Playful & Sweet',
-    personality: 'Admires flower gardens and loves happy bounces.',
+    personality: 'Admires flower gardens and loves happy splashes.',
     starter: true,
     unlockCostStars: 0,
     appearance: {
@@ -257,7 +257,7 @@ export const ANIMAL_PRESETS: Record<AnimalId, AnimalPreset> = {
     defaultName: 'Clover',
     speciesLabel: 'Bunny',
     tagline: 'Fluffy & Bouncy',
-    personality: 'Wiggles her floppy ears and adores gentle nose boops!',
+    personality: 'Wiggles her floppy ears, hops with excitement, and adores nose boops!',
     starter: true,
     unlockCostStars: 0,
     appearance: {
@@ -472,69 +472,43 @@ export function pickRandomAnimalName(exclude?: string): string {
   return pool[Math.floor(Math.random() * pool.length)] ?? 'Sparkle';
 }
 
+export type ValleyLocationId =
+  | 'spa'
+  | 'salon'
+  | 'levels'
+  | 'stable'
+  | 'garden'
+  | 'castle'
+  | 'minigames'
+  | 'photo'
+  | 'aalsmeer';
+
 export interface ValleyLocation {
-  id: 'spa' | 'salon' | 'levels' | 'stable' | 'garden' | 'castle' | 'minigames' | 'photo';
+  id: ValleyLocationId;
   label: string;
-  subtitle: string;
-  available: boolean;
+  icon:
+    | 'shower'
+    | 'sparkles'
+    | 'compass'
+    | 'home'
+    | 'flower'
+    | 'crown'
+    | 'gamepad'
+    | 'camera'
+    | 'tulip';
   x: number;
   y: number;
-  accentColor: string;
+  featured?: boolean;
 }
 
 export const VALLEY_LOCATIONS: ValleyLocation[] = [
-  {
-    id: 'spa',
-    label: 'Unicorn Spa',
-    subtitle: 'Wash & Play',
-    available: true,
-    x: 0.16,
-    y: 0.54,
-    accentColor: '#3ec6e8',
-  },
-  {
-    id: 'salon',
-    label: 'Beauty Salon',
-    subtitle: 'Style & Dress Up',
-    available: true,
-    x: 0.27,
-    y: 0.29,
-    accentColor: '#ff6ea8',
-  },
-  {
-    id: 'levels',
-    label: '6 Spa Levels',
-    subtitle: 'Adventures & Stars',
-    available: true,
-    x: 0.61,
-    y: 0.24,
-    accentColor: '#ffb838',
-  },
-  {
-    id: 'stable',
-    label: 'Cozy Stable',
-    subtitle: 'Coming Soon',
-    available: false,
-    x: 0.84,
-    y: 0.46,
-    accentColor: '#f39c4b',
-  },
-  {
-    id: 'garden',
-    label: 'Magic Garden',
-    subtitle: 'Coming Soon',
-    available: false,
-    x: 0.83,
-    y: 0.76,
-    accentColor: '#48c68b',
-  },
-  {
-    id: 'photo',
-    label: 'Photo Studio',
-    subtitle: 'Coming Soon',
-    available: false,
-    x: 0.34,
-    y: 0.78,
-    accentColor: '#c06ef2',
-  },
+  { id: 'spa', label: 'Unicorn Spa', icon: 'shower', x: 0.14, y: 0.56, featured: true },
+  { id: 'salon', label: 'Beauty Salon', icon: 'sparkles', x: 0.25, y: 0.31 },
+  { id: 'levels', label: '6 Adventures', icon: 'compass', x: 0.45, y: 0.22 },
+  { id: 'castle', label: 'Rainbow Castle', icon: 'crown', x: 0.63, y: 0.26 },
+  { id: 'stable', label: 'Cozy Stable', icon: 'home', x: 0.83, y: 0.48 },
+  { id: 'garden', label: 'Magic Garden', icon: 'flower', x: 0.83, y: 0.78 },
+  { id: 'aalsmeer', label: 'Aalsmeer Village', icon: 'tulip', x: 0.17, y: 0.82, featured: true },
+  { id: 'minigames', label: 'Mini-Games', icon: 'gamepad', x: 0.38, y: 0.84 },
+  { id: 'photo', label: 'Photo Studio', icon: 'camera', x: 0.61, y: 0.84 },
 ];

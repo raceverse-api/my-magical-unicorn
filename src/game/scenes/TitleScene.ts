@@ -44,7 +44,7 @@ export class TitleScene extends Phaser.Scene {
   private animal: AnimalRig | null = null;
   private sparkles: Array<{ img: Phaser.GameObjects.Image; speedY: number; phase: number }> = [];
   private unsubUpdate: (() => void) | null = null;
-  private layoutMode: 'profiles' | 'title' | 'adopt' = 'title';
+  private layoutMode: 'profiles' | 'title' | 'adopt' = 'profiles';
 
   constructor() {
     super({ key: 'TitleScene' });
@@ -52,22 +52,23 @@ export class TitleScene extends Phaser.Scene {
 
   public create(): void {
     const { width, height } = this.scale;
-    this.bg = this.add.image(width * 0.5, height * 0.5, 'bg-title').setDepth(0);
-
     const shared = this.registry.get('sharedState') as PhaserSharedState;
     this.layoutMode =
       shared.activeScene === 'adopt'
         ? 'adopt'
-        : shared.activeScene === 'profiles'
-          ? 'profiles'
-          : 'title';
+        : shared.activeScene === 'title'
+          ? 'title'
+          : 'profiles';
+
+    const bgKey = this.layoutMode === 'title' ? 'bg-home-kv' : 'bg-title';
+    this.bg = this.add.image(width * 0.5, height * 0.5, bgKey).setDepth(0);
 
     this.sparkles = [];
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 16; i++) {
       const img = this.add
         .image(Math.random() * width, Math.random() * height, 'fx-sparkle')
         .setScale(0.2 + Math.random() * 0.34)
-        .setAlpha(0.3 + Math.random() * 0.5)
+        .setAlpha(0.3 + Math.random() * 0.45)
         .setDepth(5);
       this.sparkles.push({
         img,
@@ -76,10 +77,11 @@ export class TitleScene extends Phaser.Scene {
       });
     }
 
+    // Full-body animated animal shown during Adopt preview (Title uses the approved multi-character Key Visual)
     this.animal = new AnimalRig(
       this,
-      width * 0.5,
-      height * 0.62,
+      width * 0.72,
+      height * 0.6,
       shared.species,
       shared.appearance,
       'title-animal',
@@ -92,15 +94,6 @@ export class TitleScene extends Phaser.Scene {
       if (this.animal) {
         audioEngine.playSpeciesReaction(this.animal.species, 'happy');
         spawnSparkleBurst(this, this.animal.x + 18, this.animal.y - 36, 14);
-      }
-      gameEvents.emit('animal:petted', { expression: 'delighted' });
-    });
-
-    this.animal.on('nose-booped', () => {
-      audioEngine.unlockAndStartMusic();
-      audioEngine.playNoseBoop();
-      if (this.animal) {
-        spawnSparkleBurst(this, this.animal.x + 70 * this.animal.scaleX, this.animal.y - 46 * this.animal.scaleY, 8);
       }
     });
 
@@ -115,6 +108,9 @@ export class TitleScene extends Phaser.Scene {
       const mode = (ev as CustomEvent<string>).detail;
       if (mode === 'adopt' || mode === 'title' || mode === 'profiles') {
         this.layoutMode = mode;
+        if (this.bg) {
+          this.bg.setTexture(mode === 'title' ? 'bg-home-kv' : 'bg-title');
+        }
         this.layoutScene(this.scale.width, this.scale.height, true);
       }
     };
@@ -140,22 +136,15 @@ export class TitleScene extends Phaser.Scene {
     if (this.bg) fitCoverBackground(this.bg, width, height);
     if (!this.animal) return;
 
+    const showRig = this.layoutMode === 'adopt';
+    this.animal.setVisible(showRig);
+    if (!showRig) return;
+
     const baseScale = Math.min(width / 1280, height / 800);
     const isCompact = height < 500;
-
-    let targetX = width * 0.5;
-    let targetY = height * (isCompact ? 0.6 : 0.62);
-    let targetScale = baseScale * (isCompact ? 0.96 : 1.04);
-
-    if (this.layoutMode === 'adopt') {
-      targetX = width * 0.72;
-      targetY = height * 0.6;
-      targetScale = baseScale * (isCompact ? 0.92 : 1.05);
-    } else if (this.layoutMode === 'profiles') {
-      targetX = width * 0.5;
-      targetY = height * 0.72;
-      targetScale = baseScale * 0.78;
-    }
+    const targetX = width * 0.74;
+    const targetY = height * 0.6;
+    const targetScale = baseScale * (isCompact ? 0.96 : 1.1);
 
     if (animate) {
       this.tweens.add({
@@ -164,7 +153,7 @@ export class TitleScene extends Phaser.Scene {
         y: targetY,
         scaleX: targetScale,
         scaleY: targetScale,
-        duration: 320,
+        duration: 300,
         ease: 'Cubic.easeOut',
       });
     } else {
@@ -173,7 +162,9 @@ export class TitleScene extends Phaser.Scene {
   }
 
   public update(time: number, delta: number): void {
-    this.animal?.updateAnimation(delta);
+    if (this.animal?.visible) {
+      this.animal.updateAnimation(delta);
+    }
     const { width, height } = this.scale;
     const dt = delta / 1000;
     for (const sp of this.sparkles) {

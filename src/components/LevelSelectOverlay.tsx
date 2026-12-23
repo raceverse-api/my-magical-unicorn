@@ -1,7 +1,7 @@
 import React from 'react';
 import type { LevelId } from '@/data/types';
 import { SPA_LEVELS } from '@/data/levels';
-import { BackIcon, StarIcon } from './Icons';
+import { MonoIcon } from './Icons';
 
 interface LevelSelectOverlayProps {
   completedLevels: LevelId[];
@@ -10,56 +10,62 @@ interface LevelSelectOverlayProps {
   onBack: () => void;
 }
 
+/**
+ * Approved Scenic 6-Node Rainbow Trail (no generic card grid).
+ */
 export const LevelSelectOverlay: React.FC<LevelSelectOverlayProps> = ({
   completedLevels,
   stars,
   onSelectLevel,
   onBack,
 }) => {
+  const firstUnfinished =
+    ([1, 2, 3, 4, 5, 6] as LevelId[]).find((id) => !completedLevels.includes(id)) ?? 1;
+
   return (
-    <div className="rv-overlay rv-levels-overlay">
-      <div className="rv-hud-bar">
-        <button type="button" className="rv-pill-btn" onClick={onBack}>
-          <BackIcon size={22} />
-          <span>Rainbow Valley</span>
+    <div className="rv-overlay rv-trail-screen">
+      <div className="rv-scrim-full-soft" />
+
+      <div className="rv-hud-top">
+        <button type="button" className="rv-icon-btn" onClick={onBack} aria-label="Back to Valley">
+          <MonoIcon name="back" size={22} />
         </button>
-        <div className="rv-star-pill">
-          <StarIcon size={22} />
+        <div className="rv-star-counter">
+          <MonoIcon name="star-solid" size={18} />
           <span>{stars}</span>
         </div>
       </div>
 
-      <section className="rv-levels-panel" aria-label="Spa adventure levels">
-        <div className="rv-levels-header">
-          <h2>Rainbow Valley Spa Adventures</h2>
-          <p>Play all 6 levels to earn stars and unlock magical friends!</p>
-        </div>
+      <div className="rv-trail-stage">
+        <h1 className="rv-trail-title">Spa Adventures</h1>
 
-        <div className="rv-levels-grid">
+        <div className="rv-trail-nodes">
           {SPA_LEVELS.map((lvl) => {
             const done = completedLevels.includes(lvl.id);
+            const current = lvl.id === firstUnfinished;
             return (
               <button
                 key={lvl.id}
                 type="button"
-                className={`rv-level-card ${done ? 'is-done' : ''}`}
-                style={{ ['--lvl-accent' as string]: lvl.accentColor }}
+                className={`rv-trail-node ${done ? 'is-done' : ''} ${current ? 'is-current' : ''}`}
                 onClick={() => onSelectLevel(lvl.id)}
               >
-                <div className="rv-level-top">
-                  <span className="rv-level-badge">{lvl.subtitle}</span>
-                  <span className="rv-level-reward">
-                    <StarIcon size={16} />+{lvl.rewardStars}
-                  </span>
-                </div>
-                <strong className="rv-level-title">{lvl.title}</strong>
-                <span className="rv-level-desc">{lvl.description}</span>
-                <span className="rv-level-cta">{done ? 'Replay Level' : 'Play Now'}</span>
+                <span className="rv-node-medallion">
+                  {done ? (
+                    <MonoIcon name="check" size={26} />
+                  ) : current ? (
+                    <MonoIcon name="play" size={26} />
+                  ) : (
+                    <span>{lvl.id}</span>
+                  )}
+                </span>
+                <span className="rv-node-title">{lvl.title}</span>
+                <span className="rv-node-stars">+{lvl.rewardStars} ★</span>
               </button>
             );
           })}
         </div>
-      </section>
+      </div>
     </div>
   );
 };

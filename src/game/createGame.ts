@@ -11,6 +11,7 @@ import { TitleScene } from '@/game/scenes/TitleScene';
 import { ValleyHubScene } from '@/game/scenes/ValleyHubScene';
 import { SpaScene } from '@/game/scenes/SpaScene';
 import { SalonScene } from '@/game/scenes/SalonScene';
+import { DestinationStageScene } from '@/game/scenes/DestinationStageScene';
 import { gameEvents } from '@/game/systems/eventBus';
 
 export interface UnicornGameController {
@@ -37,9 +38,10 @@ export function createUnicornGame(
     parent,
     width,
     height,
-    backgroundColor: '#d9ebff',
+    backgroundColor: '#1b122b',
     antialias: true,
     roundPixels: false,
+    preserveDrawingBuffer: true, // Enables client-side Photo Studio PNG capture
     scale: {
       mode: Phaser.Scale.RESIZE,
       autoCenter: Phaser.Scale.NO_CENTER,
@@ -49,7 +51,7 @@ export function createUnicornGame(
     input: {
       activePointers: 2,
     },
-    scene: [BootScene, TitleScene, ValleyHubScene, SpaScene, SalonScene],
+    scene: [BootScene, TitleScene, ValleyHubScene, SpaScene, SalonScene, DestinationStageScene],
   });
 
   game.registry.set('sharedState', { ...initialState });
@@ -62,11 +64,12 @@ export function createUnicornGame(
     levels: 'ValleyHubScene',
     spa: 'SpaScene',
     salon: 'SalonScene',
-    stable: 'ValleyHubScene',
-    garden: 'ValleyHubScene',
-    castle: 'ValleyHubScene',
-    minigames: 'ValleyHubScene',
-    photo: 'ValleyHubScene',
+    stable: 'DestinationStageScene',
+    garden: 'DestinationStageScene',
+    castle: 'DestinationStageScene',
+    minigames: 'DestinationStageScene',
+    photo: 'DestinationStageScene',
+    aalsmeer: 'DestinationStageScene',
   };
 
   let currentPhaserKey = sceneKeyMap[initialState.activeScene];
@@ -86,7 +89,10 @@ export function createUnicornGame(
         game.scene.stop(currentPhaserKey);
         game.scene.start(targetKey);
         currentPhaserKey = targetKey;
-      } else if (targetKey === 'SpaScene' && levelId !== undefined) {
+      } else if (
+        targetKey === 'SpaScene' ||
+        targetKey === 'DestinationStageScene'
+      ) {
         game.scene.stop(currentPhaserKey);
         game.scene.start(targetKey);
       }

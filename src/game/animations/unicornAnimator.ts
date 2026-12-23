@@ -11,6 +11,8 @@ export interface UnicornAnimationState {
   tailRotRad: number;
   maneRotRad: number;
   wingRotRad: number;
+  frontLegY: number;
+  backLegY: number;
   wiggleX: number;
   bounceY: number;
   bounceScaleX: number;
@@ -141,7 +143,10 @@ export class UnicornAnimator {
     const tailRotRad =
       Math.sin(this.elapsedSec * 2.05) * 0.095 + Math.sin(this.elapsedSec * 0.85) * 0.035;
     const maneRotRad = Math.sin(this.elapsedSec * 1.75 - 0.4) * 0.032;
-    const wingRotRad = Math.sin(this.elapsedSec * 4.5) * 0.14;
+    const wingRotRad = Math.sin(this.elapsedSec * 4.5) * 0.16;
+    const stepWave = Math.sin(this.elapsedSec * 2.1);
+    const frontLegY = Math.min(0, this.bounceOffset * 0.18) + (stepWave > 0.65 ? (stepWave - 0.65) * -6 : 0);
+    const backLegY = Math.min(0, this.bounceOffset * 0.14) + (stepWave < -0.65 ? (-stepWave - 0.65) * -5 : 0);
 
     const wiggleX =
       this.wiggleRemaining > 0
@@ -167,6 +172,8 @@ export class UnicornAnimator {
       tailRotRad,
       maneRotRad,
       wingRotRad,
+      frontLegY,
+      backLegY,
       wiggleX,
       bounceY: this.bounceOffset,
       bounceScaleX,

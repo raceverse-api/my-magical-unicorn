@@ -1,7 +1,7 @@
 import React from 'react';
 import type { PlayerProfileId, SaveData } from '@/data/types';
-import { ANIMAL_PRESETS, PLAYER_PROFILES } from '@/data/animals';
-import { StarIcon } from './Icons';
+import { PLAYER_PROFILES } from '@/data/animals';
+import { MonoIcon } from './Icons';
 
 interface ProfileSelectOverlayProps {
   saveData: SaveData;
@@ -13,43 +13,46 @@ export const ProfileSelectOverlay: React.FC<ProfileSelectOverlayProps> = ({
   onSelectProfile,
 }) => {
   return (
-    <div className="rv-overlay rv-profile-overlay">
-      <header className="rv-title-banner rv-profile-banner">
-        <p className="rv-title-kicker">My Magical Unicorn</p>
-        <h1 className="rv-title-main">WHO IS PLAYING?</h1>
-        <p className="rv-title-sub">CHOOSE YOUR PROFILE</p>
-      </header>
+    <div className="rv-overlay rv-profile-screen">
+      <div className="rv-scrim-full-soft" />
+      <div className="rv-profile-stage">
+        <header className="rv-profile-heading">
+          <p className="rv-eyebrow">Rainbow Valley</p>
+          <h1>Who is playing?</h1>
+        </header>
 
-      <section className="rv-profile-grid" aria-label="Player profiles">
-        {PLAYER_PROFILES.map((meta) => {
-          const profile = saveData.profiles[meta.id];
-          const petName = profile.animalNames[profile.selectedAnimalId];
-          const speciesLabel = ANIMAL_PRESETS[profile.selectedAnimalId].speciesLabel;
-          return (
-            <button
-              key={meta.id}
-              type="button"
-              className="rv-profile-card"
-              style={{ ['--profile-accent' as string]: meta.avatarAccent }}
-              onClick={() => onSelectProfile(meta.id)}
-            >
-              <span className="rv-profile-avatar">{meta.displayName.charAt(0)}</span>
-              <span className="rv-profile-name">{meta.displayName}</span>
-              <span className="rv-profile-meta">
-                {profile.hasAdopted ? `${petName} (${speciesLabel})` : 'New Adventure'}
-              </span>
-              <span className="rv-profile-stats">
-                <StarIcon size={18} />
-                <span>{profile.stars}</span>
-                <span className="rv-profile-sep">·</span>
-                <span>{profile.completedLevels.length}/6 Levels</span>
-              </span>
-            </button>
-          );
-        })}
-      </section>
-
-      <p className="rv-local-note">Saved locally on this device for Sarah, Kate, and Liz.</p>
+        <section className="rv-profile-row" aria-label="Player profiles">
+          {PLAYER_PROFILES.map((meta) => {
+            const profile = saveData.profiles[meta.id];
+            const petName = profile.animalNames[profile.selectedAnimalId];
+            return (
+              <button
+                key={meta.id}
+                type="button"
+                className="rv-profile-item"
+                onClick={() => onSelectProfile(meta.id)}
+              >
+                <span
+                  className="rv-portrait-ring"
+                  style={{ ['--ring-accent' as string]: meta.avatarAccent }}
+                >
+                  <img src={meta.portraitSrc} alt={petName} />
+                </span>
+                <span className="rv-profile-name">{meta.displayName}</span>
+                <span className="rv-profile-sub">
+                  {profile.hasAdopted ? petName : 'New Adventure'}
+                </span>
+                <span className="rv-profile-progress">
+                  <MonoIcon name="star-solid" size={14} />
+                  <span>
+                    {profile.stars} · {profile.completedLevels.length}/6
+                  </span>
+                </span>
+              </button>
+            );
+          })}
+        </section>
+      </div>
     </div>
   );
 };

@@ -14,7 +14,7 @@ import {
   NECK_ACCESSORY_OPTIONS,
   TAIL_STYLE_OPTIONS,
 } from '@/data/animals';
-import { BackIcon, StarIcon } from './Icons';
+import { MonoIcon, type MonoIconName } from './Icons';
 
 interface SalonOverlayProps {
   selectedAnimalId: AnimalId;
@@ -30,6 +30,18 @@ interface SalonOverlayProps {
 
 type SalonTab = 'pets' | 'colors' | 'styles' | 'accessories';
 
+const SALON_TABS: Array<{ id: SalonTab; icon: MonoIconName; label: string }> = [
+  { id: 'pets', icon: 'paw', label: 'Animals' },
+  { id: 'colors', icon: 'palette', label: 'Colors' },
+  { id: 'styles', icon: 'brush', label: 'Styles' },
+  { id: 'accessories', icon: 'bow', label: 'Dress Up' },
+];
+
+/**
+ * Approved Modern Beauty Salon:
+ * Full-body animated animal commands the left/center stage; compact bottom-right
+ * frosted glass tray uses monochrome category icons and tactile swatches.
+ */
 export const SalonOverlay: React.FC<SalonOverlayProps> = ({
   selectedAnimalId,
   unlockedAnimals,
@@ -41,56 +53,65 @@ export const SalonOverlay: React.FC<SalonOverlayProps> = ({
   onUpdateAppearance,
   onBack,
 }) => {
-  const [tab, setTab] = useState<SalonTab>('pets');
-  const activePreset = ANIMAL_PRESETS[selectedAnimalId];
+  const [tab, setTab] = useState<SalonTab>('colors');
 
   const patch = (partial: Partial<AnimalAppearance>) => {
     onUpdateAppearance({ ...appearance, ...partial });
   };
 
   return (
-    <div className="rv-overlay rv-salon-overlay">
-      <div className="rv-hud-bar">
-        <button type="button" className="rv-pill-btn" onClick={onBack}>
-          <BackIcon size={22} />
-          <span>Rainbow Valley</span>
-        </button>
-        <div className="rv-spa-title-chip">
-          <strong>{animalNames[selectedAnimalId]}&apos;s Beauty Salon</strong>
-          <span>{activePreset.speciesLabel} · {activePreset.tagline}</span>
+    <div className="rv-overlay rv-salon-screen">
+      <div className="rv-scrim-top" />
+
+      <div className="rv-hud-top">
+        <div className="rv-spa-title-block">
+          <button type="button" className="rv-icon-btn" onClick={onBack} aria-label="Back to Valley">
+            <MonoIcon name="back" size={22} />
+          </button>
+          <div className="rv-spa-title-meta">
+            <span className="rv-spa-level-tag">Beauty Salon</span>
+            <span className="rv-spa-level-name">{animalNames[selectedAnimalId]}</span>
+          </div>
         </div>
-        <div className="rv-star-pill">
-          <StarIcon size={22} />
-          <span>{stars}</span>
+
+        <div className="rv-hud-group">
+          <div className="rv-star-counter">
+            <MonoIcon name="star-solid" size={18} />
+            <span>{stars}</span>
+          </div>
+          <button
+            type="button"
+            className="rv-icon-btn"
+            onClick={() => onUpdateAppearance(cloneAnimalAppearance(selectedAnimalId))}
+            aria-label="Reset to original look"
+            title="Reset to Original"
+          >
+            <MonoIcon name="replay" size={20} />
+          </button>
         </div>
       </div>
 
-      <aside className="rv-salon-panel" aria-label="Animal customization panel">
-        <div className="rv-salon-tabs" role="tablist">
-          {(
-            [
-              ['pets', 'Animals'],
-              ['colors', 'Colors'],
-              ['styles', 'Mane & Tail'],
-              ['accessories', 'Dress Up'],
-            ] as Array<[SalonTab, string]>
-          ).map(([id, label]) => (
+      <aside className="rv-glass-tray rv-salon-tray" aria-label="Customization">
+        <div className="rv-salon-cat-strip" role="tablist">
+          {SALON_TABS.map((t) => (
             <button
-              key={id}
+              key={t.id}
               type="button"
               role="tab"
-              aria-selected={tab === id}
-              className={`rv-salon-tab ${tab === id ? 'is-active' : ''}`}
-              onClick={() => setTab(id)}
+              aria-selected={tab === t.id}
+              aria-label={t.label}
+              title={t.label}
+              className={`rv-salon-cat-btn ${tab === t.id ? 'is-active' : ''}`}
+              onClick={() => setTab(t.id)}
             >
-              {label}
+              <MonoIcon name={t.icon} size={20} />
             </button>
           ))}
         </div>
 
-        <div className="rv-salon-body">
+        <div className="rv-salon-scroll">
           {tab === 'pets' && (
-            <div className="rv-pet-collection-grid">
+            <div className="rv-pet-strip">
               {ALL_ANIMAL_IDS.map((id) => {
                 const preset = ANIMAL_PRESETS[id];
                 const unlocked = unlockedAnimals.includes(id);
@@ -100,25 +121,20 @@ export const SalonOverlay: React.FC<SalonOverlayProps> = ({
                   <button
                     key={id}
                     type="button"
-                    className={`rv-pet-tile ${active ? 'is-active' : ''} ${!unlocked ? 'is-locked' : ''}`}
+                    className={`rv-pet-chip ${active ? 'is-active' : ''} ${!unlocked ? 'is-locked' : ''}`}
                     onClick={() => {
                       if (unlocked) onSelectAnimal(id);
                       else if (canAfford) onUnlockAnimal(id);
                     }}
                   >
                     <span
-                      className="rv-swatch-ring"
+                      className="rv-swatch-orb"
                       style={{
                         background: `linear-gradient(135deg, ${preset.appearance.bodyColor} 0%, ${preset.appearance.manePrimary} 60%, ${preset.appearance.maneSecondary} 100%)`,
                       }}
                     />
                     <strong>{animalNames[id]}</strong>
-                    <small>{preset.speciesLabel}</small>
-                    {!unlocked && (
-                      <span className="rv-unlock-chip">
-                        <StarIcon size={14} /> {preset.unlockCostStars}
-                      </span>
-                    )}
+                    <small>{unlocked ? preset.speciesLabel : `${preset.unlockCostStars} ★`}</small>
                   </button>
                 );
               })}
@@ -126,18 +142,17 @@ export const SalonOverlay: React.FC<SalonOverlayProps> = ({
           )}
 
           {tab === 'colors' && (
-            <div className="rv-custom-groups">
+            <div className="rv-custom-stack">
               <div>
-                <h4>Body Color</h4>
-                <div className="rv-swatch-row">
+                <p className="rv-tray-label">Coat</p>
+                <div className="rv-swatch-strip">
                   {BODY_COLOR_SWATCHES.map((s) => (
                     <button
                       key={s.label}
                       type="button"
-                      className={`rv-color-dot ${appearance.bodyColor === s.body ? 'is-active' : ''}`}
+                      className={`rv-swatch-orb ${appearance.bodyColor === s.body ? 'is-active' : ''}`}
                       style={{ background: s.body }}
-                      title={s.label}
-                      aria-label={`Body color ${s.label}`}
+                      aria-label={`Coat ${s.label}`}
                       onClick={() => patch({ bodyColor: s.body, bodyShadeColor: s.shade })}
                     />
                   ))}
@@ -145,18 +160,15 @@ export const SalonOverlay: React.FC<SalonOverlayProps> = ({
               </div>
 
               <div>
-                <h4>Mane / Accent Color</h4>
-                <div className="rv-swatch-row">
+                <p className="rv-tray-label">Mane &amp; Tail</p>
+                <div className="rv-swatch-strip">
                   {MANE_COLOR_SWATCHES.map((s) => (
                     <button
                       key={s.label}
                       type="button"
-                      className={`rv-color-dot ${appearance.manePrimary === s.primary ? 'is-active' : ''}`}
-                      style={{
-                        background: `linear-gradient(135deg, ${s.primary}, ${s.secondary})`,
-                      }}
-                      title={s.label}
-                      aria-label={`Mane color ${s.label}`}
+                      className={`rv-swatch-orb ${appearance.manePrimary === s.primary ? 'is-active' : ''}`}
+                      style={{ background: `linear-gradient(135deg, ${s.primary}, ${s.secondary})` }}
+                      aria-label={`Mane ${s.label}`}
                       onClick={() =>
                         patch({
                           manePrimary: s.primary,
@@ -172,33 +184,25 @@ export const SalonOverlay: React.FC<SalonOverlayProps> = ({
               </div>
 
               <div>
-                <h4>Eye Color</h4>
-                <div className="rv-swatch-row">
+                <p className="rv-tray-label">Eyes &amp; Horn</p>
+                <div className="rv-swatch-strip">
                   {EYE_COLOR_SWATCHES.map((s) => (
                     <button
                       key={s.label}
                       type="button"
-                      className={`rv-color-dot ${appearance.eyeColor === s.color ? 'is-active' : ''}`}
+                      className={`rv-swatch-orb ${appearance.eyeColor === s.color ? 'is-active' : ''}`}
                       style={{ background: s.color }}
-                      title={s.label}
-                      aria-label={`Eye color ${s.label}`}
+                      aria-label={`Eyes ${s.label}`}
                       onClick={() => patch({ eyeColor: s.color })}
                     />
                   ))}
-                </div>
-              </div>
-
-              <div>
-                <h4>Horn / Gem Color</h4>
-                <div className="rv-swatch-row">
-                  {HORN_COLOR_SWATCHES.map((s) => (
+                  {HORN_COLOR_SWATCHES.slice(0, 3).map((s) => (
                     <button
                       key={s.label}
                       type="button"
-                      className={`rv-color-dot ${appearance.hornColor === s.color ? 'is-active' : ''}`}
+                      className={`rv-swatch-orb ${appearance.hornColor === s.color ? 'is-active' : ''}`}
                       style={{ background: s.color }}
-                      title={s.label}
-                      aria-label={`Horn color ${s.label}`}
+                      aria-label={`Horn ${s.label}`}
                       onClick={() => patch({ hornColor: s.color, hornGlow: s.glow })}
                     />
                   ))}
@@ -208,15 +212,15 @@ export const SalonOverlay: React.FC<SalonOverlayProps> = ({
           )}
 
           {tab === 'styles' && (
-            <div className="rv-custom-groups">
+            <div className="rv-custom-stack">
               <div>
-                <h4>Mane Style</h4>
-                <div className="rv-chip-grid">
+                <p className="rv-tray-label">Mane Style</p>
+                <div className="rv-option-row">
                   {HAIRSTYLE_OPTIONS.map((o) => (
                     <button
                       key={o.id}
                       type="button"
-                      className={`rv-option-chip ${appearance.hairstyle === o.id ? 'is-active' : ''}`}
+                      className={`rv-opt-btn ${appearance.hairstyle === o.id ? 'is-active' : ''}`}
                       onClick={() => patch({ hairstyle: o.id })}
                     >
                       {o.label}
@@ -224,15 +228,14 @@ export const SalonOverlay: React.FC<SalonOverlayProps> = ({
                   ))}
                 </div>
               </div>
-
               <div>
-                <h4>Tail Style</h4>
-                <div className="rv-chip-grid">
+                <p className="rv-tray-label">Tail Style</p>
+                <div className="rv-option-row">
                   {TAIL_STYLE_OPTIONS.map((o) => (
                     <button
                       key={o.id}
                       type="button"
-                      className={`rv-option-chip ${appearance.tailStyle === o.id ? 'is-active' : ''}`}
+                      className={`rv-opt-btn ${appearance.tailStyle === o.id ? 'is-active' : ''}`}
                       onClick={() => patch({ tailStyle: o.id })}
                     >
                       {o.label}
@@ -244,15 +247,15 @@ export const SalonOverlay: React.FC<SalonOverlayProps> = ({
           )}
 
           {tab === 'accessories' && (
-            <div className="rv-custom-groups">
+            <div className="rv-custom-stack">
               <div>
-                <h4>Bows &amp; Flowers</h4>
-                <div className="rv-chip-grid">
+                <p className="rv-tray-label">Headwear</p>
+                <div className="rv-option-row">
                   {HAIR_ACCESSORY_OPTIONS.map((o) => (
                     <button
                       key={o.id}
                       type="button"
-                      className={`rv-option-chip ${appearance.hairAccessory === o.id ? 'is-active' : ''}`}
+                      className={`rv-opt-btn ${appearance.hairAccessory === o.id ? 'is-active' : ''}`}
                       onClick={() => patch({ hairAccessory: o.id })}
                     >
                       {o.label}
@@ -260,31 +263,24 @@ export const SalonOverlay: React.FC<SalonOverlayProps> = ({
                   ))}
                 </div>
               </div>
-
               <div>
-                <h4>Necklace &amp; Ribbons</h4>
-                <div className="rv-chip-grid">
+                <p className="rv-tray-label">Necklace &amp; Horn</p>
+                <div className="rv-option-row">
                   {NECK_ACCESSORY_OPTIONS.map((o) => (
                     <button
                       key={o.id}
                       type="button"
-                      className={`rv-option-chip ${appearance.neckAccessory === o.id ? 'is-active' : ''}`}
+                      className={`rv-opt-btn ${appearance.neckAccessory === o.id ? 'is-active' : ''}`}
                       onClick={() => patch({ neckAccessory: o.id })}
                     >
                       {o.label}
                     </button>
                   ))}
-                </div>
-              </div>
-
-              <div>
-                <h4>Horn &amp; Sparkle Charm</h4>
-                <div className="rv-chip-grid">
-                  {HORN_DECORATION_OPTIONS.map((o) => (
+                  {HORN_DECORATION_OPTIONS.filter((h) => h.id !== 'none').map((o) => (
                     <button
                       key={o.id}
                       type="button"
-                      className={`rv-option-chip ${appearance.hornDecoration === o.id ? 'is-active' : ''}`}
+                      className={`rv-opt-btn ${appearance.hornDecoration === o.id ? 'is-active' : ''}`}
                       onClick={() => patch({ hornDecoration: o.id })}
                     >
                       {o.label}
@@ -294,16 +290,6 @@ export const SalonOverlay: React.FC<SalonOverlayProps> = ({
               </div>
             </div>
           )}
-        </div>
-
-        <div className="rv-salon-footer">
-          <button
-            type="button"
-            className="rv-secondary-btn"
-            onClick={() => onUpdateAppearance(cloneAnimalAppearance(selectedAnimalId))}
-          >
-            Reset to Original
-          </button>
         </div>
       </aside>
     </div>

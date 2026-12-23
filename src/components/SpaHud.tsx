@@ -3,11 +3,12 @@ import type { LevelId, SpaToolId } from '@/data/types';
 import { getLevelById } from '@/data/levels';
 import type { SpaChecklistStatus } from '@/game/systems/spaState';
 import { gameEvents } from '@/game/systems/eventBus';
-import { BackIcon, SettingsIcon, SoundIcon, SpaToolSvg, StarIcon } from './Icons';
+import { MonoIcon, spaToolToIconName } from './Icons';
 
 interface SpaHudProps {
   levelId: LevelId;
   animalName: string;
+  celebrationPortrait: string;
   stars: number;
   muted: boolean;
   onApplyQuickAccessory: () => void;
@@ -19,21 +20,30 @@ interface SpaHudProps {
   onOpenSettings: () => void;
 }
 
-const SPA_TOOLS: Array<{ id: SpaToolId; label: string }> = [
+const WASH_TOOLS: Array<{ id: SpaToolId; label: string }> = [
   { id: 'hand', label: 'Leaves' },
   { id: 'shower', label: 'Shower' },
   { id: 'shampoo', label: 'Shampoo' },
   { id: 'sponge', label: 'Sponge' },
   { id: 'towel', label: 'Towel' },
   { id: 'brush', label: 'Brush' },
+];
+
+const PLAY_TOOLS: Array<{ id: SpaToolId; label: string }> = [
   { id: 'tickle', label: 'Tickle' },
   { id: 'treat', label: 'Treat' },
   { id: 'accessory', label: 'Dress Up' },
 ];
 
+/**
+ * Approved Modern Spa HUD:
+ * Separated level title, distinct objective + slender progress rail,
+ * compact monochrome sunlit-glass tool capsule, and frameless spotlight celebration.
+ */
 export const SpaHud: React.FC<SpaHudProps> = ({
   levelId,
   animalName,
+  celebrationPortrait,
   stars,
   muted,
   onApplyQuickAccessory,
@@ -79,115 +89,153 @@ export const SpaHud: React.FC<SpaHudProps> = ({
     gameEvents.emit('spa:tool-change', { tool });
   };
 
+  const isToolDone = (tool: SpaToolId): boolean => {
+    if (!status) return false;
+    if (tool === 'hand') return status.leavesDone;
+    if (tool === 'sponge') return status.mudCleanDone;
+    if (tool === 'towel') return status.dryDone;
+    if (tool === 'brush') return status.brushDone;
+    return false;
+  };
+
   const nextLevelId = (levelId < 6 ? levelId + 1 : 1) as LevelId;
 
   return (
-    <div className="rv-overlay rv-spa-overlay">
-      <div className="rv-hud-bar">
-        <div className="rv-hud-left">
-          <button type="button" className="rv-pill-btn" onClick={onBackToValley}>
-            <BackIcon size={22} />
-            <span>Valley</span>
+    <div className="rv-overlay rv-spa-screen">
+      <div className="rv-scrim-top" />
+
+      <header className="rv-spa-header">
+        <div className="rv-spa-title-block">
+          <button
+            type="button"
+            className="rv-icon-btn"
+            onClick={onBackToValley}
+            aria-label="Back to Rainbow Valley"
+          >
+            <MonoIcon name="back" size={22} />
           </button>
-          <div className="rv-spa-title-chip">
-            <strong>
-              {levelDef.subtitle}: {levelDef.title} ({animalName})
-            </strong>
-            <span>{status?.nextHint ?? levelDef.description}</span>
+          <div className="rv-spa-title-meta">
+            <span className="rv-spa-level-tag">{levelDef.subtitle}</span>
+            <span className="rv-spa-level-name">{levelDef.title}</span>
           </div>
         </div>
 
-        <div className="rv-hud-right">
-          <div className="rv-progress-pill" aria-label="Spa completion progress">
-            <div className="rv-progress-track">
-              <div
-                className="rv-progress-fill"
-                style={{ width: `${status?.overallPercent ?? 0}%` }}
-              />
-            </div>
-            <span>{status?.overallPercent ?? 0}%</span>
+        <div className="rv-spa-objective-cluster" aria-live="polite">
+          <span className="rv-spa-objective-text">
+            {status?.nextHint ?? levelDef.description}
+          </span>
+          <div className="rv-spa-progress-rail" aria-label={`Progress ${status?.overallPercent ?? 0}%`}>
+            <div
+              className="rv-spa-progress-fill"
+              style={{ width: `${status?.overallPercent ?? 0}%` }}
+            />
           </div>
-          <div className="rv-star-pill">
-            <StarIcon size={20} />
+        </div>
+
+        <div className="rv-spa-right">
+          <div className="rv-star-counter">
+            <MonoIcon name="star-solid" size={18} />
             <span>{stars}</span>
           </div>
           <button
             type="button"
-            className="rv-circle-btn"
+            className="rv-icon-btn is-ghost"
             onClick={onToggleMute}
             aria-label={muted ? 'Unmute sound' : 'Mute sound'}
           >
-            <SoundIcon size={22} muted={muted} />
+            <MonoIcon name={muted ? 'sound-off' : 'sound'} size={20} />
           </button>
           <button
             type="button"
-            className="rv-circle-btn"
+            className="rv-icon-btn is-ghost"
             onClick={onOpenSettings}
             aria-label="Settings"
           >
-            <SettingsIcon size={22} />
+            <MonoIcon name="settings" size={20} />
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Bottom Interactive Spa Tool Dock */}
-      <div className="rv-spa-dock" role="toolbar" aria-label="Spa washing and fun tools">
-        {SPA_TOOLS.map((tool) => (
+      {/* Compact Sunlit Translucent Monochrome Glass Tool Capsule */}
+      <nav className="rv-spa-capsule" role="toolbar" aria-label="Spa tools">
+        {WASH_TOOLS.map((tool) => (
           <button
             key={tool.id}
             type="button"
-            className={`rv-spa-tool-btn ${selectedTool === tool.id ? 'is-active' : ''}`}
+            className={`rv-tool-item ${selectedTool === tool.id ? 'is-active' : ''} ${
+              isToolDone(tool.id) ? 'is-done' : ''
+            }`}
             onClick={() => handleSelectTool(tool.id)}
+            aria-label={tool.label}
+            title={tool.label}
           >
-            <SpaToolSvg tool={tool.id} size={28} />
-            <span>{tool.label}</span>
+            <MonoIcon name={spaToolToIconName(tool.id)} size={22} />
           </button>
         ))}
-      </div>
 
+        <span className="rv-tool-divider" aria-hidden="true" />
+
+        {PLAY_TOOLS.map((tool) => (
+          <button
+            key={tool.id}
+            type="button"
+            className={`rv-tool-item ${selectedTool === tool.id ? 'is-active' : ''}`}
+            onClick={() => handleSelectTool(tool.id)}
+            aria-label={tool.label}
+            title={tool.label}
+          >
+            <MonoIcon name={spaToolToIconName(tool.id)} size={22} />
+          </button>
+        ))}
+      </nav>
+
+      {/* Frameless Sunlit Spotlight Celebration (no white dialog box) */}
       {completedReward !== null && (
-        <div className="rv-modal-backdrop" role="dialog" aria-modal="true" aria-label="Level complete">
-          <div className="rv-celebration-card">
-            <div className="rv-celebration-stars">
-              <StarIcon size={38} />
-              <StarIcon size={48} />
-              <StarIcon size={38} />
-            </div>
-            <h2>BEAUTIFUL!</h2>
-            <p>
-              {animalName} is sparkling clean! You earned <strong>+{completedReward} Stars</strong>!
-            </p>
-            <div className="rv-celebration-actions">
-              <button
-                type="button"
-                className="rv-primary-cta"
-                onClick={() => {
-                  setCompletedReward(null);
-                  onNextLevel(nextLevelId);
-                }}
-              >
-                <StarIcon size={22} />
-                <span>{levelId < 6 ? `PLAY LEVEL ${nextLevelId}` : 'PLAY AGAIN'}</span>
-              </button>
-              <div className="rv-celebration-sub-actions">
-                <button
-                  type="button"
-                  className="rv-secondary-btn"
-                  onClick={() => {
-                    setCompletedReward(null);
-                    onReplayLevel();
-                  }}
-                >
-                  Wash Again
-                </button>
-                <button type="button" className="rv-secondary-btn" onClick={onOpenSalon}>
-                  Beauty Salon
-                </button>
-                <button type="button" className="rv-secondary-btn" onClick={onBackToValley}>
-                  Rainbow Valley
-                </button>
-              </div>
-            </div>
+        <div className="rv-reward-stage" role="dialog" aria-modal="true" aria-label="Level complete">
+          <div className="rv-reward-stars">
+            <MonoIcon name="star-solid" size={32} />
+            <MonoIcon name="star-solid" size={46} />
+            <MonoIcon name="star-solid" size={32} />
+          </div>
+
+          <div className="rv-reward-portrait">
+            <img src={celebrationPortrait} alt={animalName} />
+          </div>
+
+          <h2 className="rv-reward-title">Beautiful!</h2>
+          <p className="rv-reward-gain">+{completedReward} Stars Earned</p>
+
+          <div className="rv-reward-actions">
+            <button
+              type="button"
+              className="rv-ghost-link"
+              onClick={() => {
+                setCompletedReward(null);
+                onReplayLevel();
+              }}
+            >
+              <MonoIcon name="replay" size={18} />
+              <span>Replay</span>
+            </button>
+            <button
+              type="button"
+              className="rv-cta-primary"
+              onClick={() => {
+                setCompletedReward(null);
+                onNextLevel(nextLevelId);
+              }}
+            >
+              <MonoIcon name="play" size={20} />
+              <span>{levelId < 6 ? `Level ${nextLevelId}` : 'Play Again'}</span>
+            </button>
+            <button type="button" className="rv-ghost-link" onClick={onOpenSalon}>
+              <MonoIcon name="sparkles" size={18} />
+              <span>Salon</span>
+            </button>
+            <button type="button" className="rv-ghost-link" onClick={onBackToValley}>
+              <MonoIcon name="compass" size={18} />
+              <span>Valley</span>
+            </button>
           </div>
         </div>
       )}

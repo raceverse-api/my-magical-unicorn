@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'rainbow-valley-v2';
+const CACHE_VERSION = 'rainbow-valley-v3';
 const APP_SHELL_URLS = [
   './',
   './index.html',
@@ -6,9 +6,16 @@ const APP_SHELL_URLS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
+  './assets/ui/home-key-visual.jpg',
+  './assets/ui/portrait-luna.png',
+  './assets/ui/portrait-clover.jpg',
+  './assets/ui/portrait-barnaby.jpg',
   './assets/backgrounds/title-valley.jpg',
   './assets/backgrounds/rainbow-valley-hub.jpg',
   './assets/backgrounds/spa-grotto.jpg',
+  './assets/backgrounds/aalsmeer-village.jpg',
+  './assets/backgrounds/cozy-stable.jpg',
+  './assets/backgrounds/rainbow-castle.jpg',
 ];
 
 self.addEventListener('install', (event) => {

@@ -300,6 +300,8 @@ export class AnimalRig extends Phaser.GameObjects.Container {
 
     this.torsoGroup.y = state.breathY;
     this.torsoGroup.setScale(state.breathScaleX, state.breathScaleY);
+    this.frontLegsImg.y = 94 + state.frontLegY;
+    this.backLegsImg.y = 92 + state.backLegY;
 
     this.wingImg.rotation = state.wingRotRad;
 

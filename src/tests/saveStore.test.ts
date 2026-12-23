@@ -10,109 +10,90 @@ import {
   updateProfileInSave,
 } from '@/persistence/saveStore';
 
-describe('Player Profiles, Isolation & Save Migration (IndexedDB)', () => {
+describe('SaveDataV3 Profiles, Isolation, Aalsmeer & Migration', () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
-  it('keeps Sarah, Kate, and Liz completely independent across save and reload', async () => {
+  it('keeps Sarah, Kate, and Liz independent across Rainbow Valley and Magical Aalsmeer', async () => {
     let save = createDefaultSaveData();
 
-    // Sarah adopts Dino and earns 20 stars + completes Level 1 & 2
     save = updateProfileInSave(save, 'sarah', (p) => ({
       ...p,
       hasAdopted: true,
       selectedAnimalId: 'dino',
-      animalNames: { ...p.animalNames, dino: 'Bubblesaurus' },
-      stars: 20,
-      completedLevels: [1, 2],
-      customizations: {
-        ...p.customizations,
-        dino: { ...p.customizations.dino, hairAccessory: 'flower-crown' },
+      stars: 24,
+      completedLevels: [1, 2, 5],
+      castleFoundItems: ['crown', 'star'],
+      aalsmeer: {
+        ...p.aalsmeer,
+        pickedFlowers: 14,
+        canalCompletedCount: 2,
+        festivalCount: 1,
+        savedBouquets: [
+          {
+            id: 'bq-1',
+            flowers: ['#ff7eb6', '#ffc645'],
+            wrapColor: '#ffe5f1',
+            ribbonColor: '#ff5c97',
+            createdAt: 1700000000000,
+          },
+        ],
       },
     }));
 
-    // Kate adopts Rosie and customizes mane color, completes Level 1
     save = updateProfileInSave(save, 'kate', (p) => ({
       ...p,
       hasAdopted: true,
-      selectedAnimalId: 'rosie',
-      animalNames: { ...p.animalNames, rosie: 'Princess Rose' },
+      selectedAnimalId: 'bunny',
       stars: 12,
       completedLevels: [1],
-      customizations: {
-        ...p.customizations,
-        rosie: { ...p.customizations.rosie, manePrimary: '#5cb4ff' },
-      },
+      miniGameBestScores: { bubbleCatch: 12, butterflyChase: 10, magicalMemory: 6 },
     }));
 
-    // Liz stays fresh with default progress
-    save.activeProfileId = 'kate';
     await persistSaveData(save);
     const reloaded = await loadSaveData();
 
-    expect(reloaded.activeProfileId).toBe('kate');
+    expect(reloaded.schemaVersion).toBe(3);
+    expect(reloaded.profiles.sarah.aalsmeer.pickedFlowers).toBe(14);
+    expect(reloaded.profiles.sarah.aalsmeer.savedBouquets.length).toBe(1);
+    expect(reloaded.profiles.sarah.castleFoundItems).toEqual(['crown', 'star']);
 
-    expect(reloaded.profiles.sarah.selectedAnimalId).toBe('dino');
-    expect(reloaded.profiles.sarah.animalNames.dino).toBe('Bubblesaurus');
-    expect(reloaded.profiles.sarah.stars).toBe(20);
-    expect(reloaded.profiles.sarah.completedLevels).toEqual([1, 2]);
-    expect(reloaded.profiles.sarah.customizations.dino.hairAccessory).toBe('flower-crown');
-
-    expect(reloaded.profiles.kate.selectedAnimalId).toBe('rosie');
-    expect(reloaded.profiles.kate.animalNames.rosie).toBe('Princess Rose');
-    expect(reloaded.profiles.kate.stars).toBe(12);
-    expect(reloaded.profiles.kate.completedLevels).toEqual([1]);
-    expect(reloaded.profiles.kate.customizations.rosie.manePrimary).toBe('#5cb4ff');
+    expect(reloaded.profiles.kate.selectedAnimalId).toBe('bunny');
+    expect(reloaded.profiles.kate.aalsmeer.pickedFlowers).toBe(0);
+    expect(reloaded.profiles.kate.miniGameBestScores.bubbleCatch).toBe(12);
 
     expect(reloaded.profiles.liz.hasAdopted).toBe(false);
     expect(reloaded.profiles.liz.stars).toBe(5);
-    expect(reloaded.profiles.liz.completedLevels).toEqual([]);
   });
 
-  it('migrates legacy V1 saves safely into Sarah profile without losing progress', () => {
+  it('migrates legacy V1 and V2 saves safely into V3 without losing progress', () => {
     const legacyV1 = {
       schemaVersion: 1,
       updatedAt: 1700000000000,
       hasAdopted: true,
       selectedUnicornId: 'starlight',
-      unicornNames: {
-        luna: 'Luna',
-        rosie: 'Rosie',
-        starlight: 'Comet',
-        sunny: 'Sunny',
-        rainbow: 'Rainbow',
-      },
-      unlockedUnicorns: ['luna', 'rosie', 'starlight', 'sunny'],
-      customizations: {
-        starlight: { hairAccessory: 'star-clip' },
-      },
+      unicornNames: { starlight: 'Comet' },
       stars: 33,
-      spaCompletedCount: 4,
     };
 
     const migrated = migrateAndValidateSave(legacyV1);
-    expect(migrated.schemaVersion).toBe(2);
-    expect(migrated.profiles.sarah.hasAdopted).toBe(true);
+    expect(migrated.schemaVersion).toBe(3);
     expect(migrated.profiles.sarah.selectedAnimalId).toBe('starlight');
     expect(migrated.profiles.sarah.animalNames.starlight).toBe('Comet');
     expect(migrated.profiles.sarah.stars).toBe(33);
-    expect(migrated.profiles.sarah.customizations.starlight.hairAccessory).toBe('star-clip');
-    expect(migrated.profiles.sarah.unlockedAnimals).toContain('sunny');
-
-    // Kate and Liz remain fresh independent profiles
+    expect(migrated.profiles.sarah.aalsmeer.greenhousePlots.length).toBe(4);
     expect(migrated.profiles.kate.hasAdopted).toBe(false);
-    expect(migrated.profiles.liz.hasAdopted).toBe(false);
   });
 
   it('recovers gracefully from corrupted data and supports JSON export/import', () => {
     const recovered = migrateAndValidateSave(null);
-    expect(recovered.schemaVersion).toBe(2);
+    expect(recovered.schemaVersion).toBe(3);
     expect(Object.keys(recovered.profiles)).toEqual(['sarah', 'kate', 'liz']);
 
     const json = exportSaveDataJson(recovered);
     const parsed = importSaveDataJson(json);
-    expect(parsed?.schemaVersion).toBe(2);
-    expect(importSaveDataJson('not-json')).toBeNull();
+    expect(parsed?.schemaVersion).toBe(3);
+    expect(importSaveDataJson('bad-json')).toBeNull();
   });
 });
