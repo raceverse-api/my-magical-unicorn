@@ -4,19 +4,20 @@ import path from 'node:path';
 
 const publicDir = path.resolve(__dirname, '../../public');
 
-describe('PWA Manifest & Offline Assets', () => {
-  it('provides a valid standalone landscape Web App Manifest', () => {
+describe('PWA Manifest & GitHub Pages Relative Assets', () => {
+  it('uses relative paths in manifest.webmanifest for GitHub Pages subpath compatibility', () => {
     const manifestPath = path.join(publicDir, 'manifest.webmanifest');
     expect(fs.existsSync(manifestPath)).toBe(true);
 
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
     expect(manifest.display).toBe('standalone');
     expect(manifest.orientation).toBe('landscape');
-    expect(Array.isArray(manifest.icons)).toBe(true);
-    expect(manifest.icons.length).toBeGreaterThanOrEqual(2);
+    expect(manifest.start_url).toBe('./');
+    expect(manifest.scope).toBe('./');
 
     for (const icon of manifest.icons) {
-      const iconFile = path.join(publicDir, icon.src.replace(/^\//, ''));
+      expect(icon.src.startsWith('./')).toBe(true);
+      const iconFile = path.join(publicDir, icon.src.replace(/^\.\//, ''));
       expect(fs.existsSync(iconFile)).toBe(true);
     }
   });

@@ -1,28 +1,62 @@
-import type { SaveData, SaveDataV1, UnicornAppearance, UnicornPresetId } from '@/data/types';
-import { ALL_UNICORN_IDS, clonePresetAppearance, UNICORN_PRESETS } from '@/data/unicorns';
+import type {
+  AnimalAppearance,
+  AnimalId,
+  LevelId,
+  PlayerProfileData,
+  PlayerProfileId,
+  SaveData,
+  SaveDataV1,
+  SaveDataV2,
+} from '@/data/types';
+import {
+  ALL_ANIMAL_IDS,
+  ANIMAL_PRESETS,
+  cloneAnimalAppearance,
+  PLAYER_PROFILES,
+  STARTER_ANIMAL_IDS,
+} from '@/data/animals';
 
 const DB_NAME = 'rainbow-valley-db';
 const DB_VERSION = 1;
 const STORE_NAME = 'saves';
 const SAVE_KEY = 'current';
-const LOCAL_STORAGE_FALLBACK_KEY = 'rainbow-valley-save-v1';
+const LOCAL_STORAGE_FALLBACK_KEY = 'rainbow-valley-save-v2';
+const LEGACY_V1_STORAGE_KEY = 'rainbow-valley-save-v1';
 
-export function createDefaultSaveData(): SaveDataV1 {
-  const unicornNames = {} as Record<UnicornPresetId, string>;
-  const customizations = {} as Record<UnicornPresetId, UnicornAppearance>;
+const VALID_PROFILE_IDS: PlayerProfileId[] = ['sarah', 'kate', 'liz'];
+const VALID_LEVEL_IDS: LevelId[] = [1, 2, 3, 4, 5, 6];
 
-  for (const id of ALL_UNICORN_IDS) {
-    unicornNames[id] = UNICORN_PRESETS[id].defaultName;
-    customizations[id] = clonePresetAppearance(id);
+function clamp(n: unknown, min: number, max: number, fallback: number): number {
+  if (typeof n !== 'number' || Number.isNaN(n)) return fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function isValidAnimalId(id: unknown): id is AnimalId {
+  return typeof id === 'string' && ALL_ANIMAL_IDS.includes(id as AnimalId);
+}
+
+function isValidProfileId(id: unknown): id is PlayerProfileId {
+  return typeof id === 'string' && VALID_PROFILE_IDS.includes(id as PlayerProfileId);
+}
+
+export function createDefaultProfileData(profileId: PlayerProfileId): PlayerProfileData {
+  const meta = PLAYER_PROFILES.find((p) => p.id === profileId) ?? PLAYER_PROFILES[0];
+  const animalNames = {} as Record<AnimalId, string>;
+  const customizations = {} as Record<AnimalId, AnimalAppearance>;
+
+  for (const id of ALL_ANIMAL_IDS) {
+    animalNames[id] = ANIMAL_PRESETS[id].defaultName;
+    customizations[id] = cloneAnimalAppearance(id);
   }
 
   return {
-    schemaVersion: 1,
-    updatedAt: Date.now(),
+    id: profileId,
+    displayName: meta.displayName,
+    avatarAccent: meta.avatarAccent,
     hasAdopted: false,
-    selectedUnicornId: 'luna',
-    unicornNames,
-    unlockedUnicorns: ['luna', 'rosie', 'starlight'],
+    selectedAnimalId: meta.defaultAnimal,
+    animalNames,
+    unlockedAnimals: [...STARTER_ANIMAL_IDS],
     customizations,
     care: {
       happiness: 92,
@@ -32,61 +66,54 @@ export function createDefaultSaveData(): SaveDataV1 {
     stars: 5,
     petals: 0,
     spaCompletedCount: 0,
+    completedLevels: [],
+    levelBestStars: {},
     unlockedDecorations: [],
-    gardenSlots: [
-      { id: 0, flowerType: null, stage: 0 },
-      { id: 1, flowerType: null, stage: 0 },
-      { id: 2, flowerType: null, stage: 0 },
-      { id: 3, flowerType: null, stage: 0 },
-    ],
-    castleLayout: {},
     settings: {
-      musicVolume: 0.45,
-      sfxVolume: 0.75,
+      musicVolume: 0.42,
+      sfxVolume: 0.78,
       muted: false,
     },
   };
 }
 
-function clamp(n: unknown, min: number, max: number, fallback: number): number {
-  if (typeof n !== 'number' || Number.isNaN(n)) return fallback;
-  return Math.max(min, Math.min(max, n));
+export function createDefaultSaveData(): SaveDataV2 {
+  return {
+    schemaVersion: 2,
+    updatedAt: Date.now(),
+    activeProfileId: null,
+    profiles: {
+      sarah: createDefaultProfileData('sarah'),
+      kate: createDefaultProfileData('kate'),
+      liz: createDefaultProfileData('liz'),
+    },
+  };
 }
 
-function isValidPresetId(id: unknown): id is UnicornPresetId {
-  return typeof id === 'string' && ALL_UNICORN_IDS.includes(id as UnicornPresetId);
-}
-
-/**
- * Safely migrates and sanitizes any raw/partial/corrupted save payload
- * into a valid SaveDataV1 without discarding valid user progress.
- */
-export function migrateAndValidateSave(raw: unknown): SaveData {
-  const defaults = createDefaultSaveData();
-  if (!raw || typeof raw !== 'object') {
-    return defaults;
-  }
+function sanitizeProfile(profileId: PlayerProfileId, raw: unknown): PlayerProfileData {
+  const defaults = createDefaultProfileData(profileId);
+  if (!raw || typeof raw !== 'object') return defaults;
 
   const candidate = raw as Record<string, unknown>;
-  const selectedUnicornId: UnicornPresetId = isValidPresetId(candidate.selectedUnicornId)
-    ? candidate.selectedUnicornId
-    : defaults.selectedUnicornId;
+  const selectedAnimalId: AnimalId = isValidAnimalId(candidate.selectedAnimalId)
+    ? candidate.selectedAnimalId
+    : defaults.selectedAnimalId;
 
-  const unlockedSet = new Set<UnicornPresetId>(defaults.unlockedUnicorns);
-  if (Array.isArray(candidate.unlockedUnicorns)) {
-    for (const item of candidate.unlockedUnicorns) {
-      if (isValidPresetId(item)) unlockedSet.add(item);
+  const unlockedSet = new Set<AnimalId>(defaults.unlockedAnimals);
+  if (Array.isArray(candidate.unlockedAnimals)) {
+    for (const item of candidate.unlockedAnimals) {
+      if (isValidAnimalId(item)) unlockedSet.add(item);
     }
   }
-  unlockedSet.add(selectedUnicornId);
+  unlockedSet.add(selectedAnimalId);
 
-  const unicornNames = { ...defaults.unicornNames };
-  if (candidate.unicornNames && typeof candidate.unicornNames === 'object') {
-    const rawNames = candidate.unicornNames as Record<string, unknown>;
-    for (const id of ALL_UNICORN_IDS) {
+  const animalNames = { ...defaults.animalNames };
+  if (candidate.animalNames && typeof candidate.animalNames === 'object') {
+    const rawNames = candidate.animalNames as Record<string, unknown>;
+    for (const id of ALL_ANIMAL_IDS) {
       const value = rawNames[id];
       if (typeof value === 'string' && value.trim().length > 0) {
-        unicornNames[id] = value.trim().slice(0, 18);
+        animalNames[id] = value.trim().slice(0, 18);
       }
     }
   }
@@ -94,13 +121,33 @@ export function migrateAndValidateSave(raw: unknown): SaveData {
   const customizations = { ...defaults.customizations };
   if (candidate.customizations && typeof candidate.customizations === 'object') {
     const rawCustom = candidate.customizations as Record<string, unknown>;
-    for (const id of ALL_UNICORN_IDS) {
+    for (const id of ALL_ANIMAL_IDS) {
       const entry = rawCustom[id];
       if (entry && typeof entry === 'object') {
         customizations[id] = {
           ...defaults.customizations[id],
-          ...(entry as Partial<UnicornAppearance>),
+          ...(entry as Partial<AnimalAppearance>),
         };
+      }
+    }
+  }
+
+  const completedLevelsSet = new Set<LevelId>();
+  if (Array.isArray(candidate.completedLevels)) {
+    for (const lvl of candidate.completedLevels) {
+      if (typeof lvl === 'number' && VALID_LEVEL_IDS.includes(lvl as LevelId)) {
+        completedLevelsSet.add(lvl as LevelId);
+      }
+    }
+  }
+
+  const levelBestStars: Partial<Record<LevelId, number>> = {};
+  if (candidate.levelBestStars && typeof candidate.levelBestStars === 'object') {
+    const rawBest = candidate.levelBestStars as Record<string, unknown>;
+    for (const lvl of VALID_LEVEL_IDS) {
+      const val = rawBest[String(lvl)];
+      if (typeof val === 'number' && val > 0) {
+        levelBestStars[lvl] = Math.min(3, Math.floor(val));
       }
     }
   }
@@ -109,19 +156,19 @@ export function migrateAndValidateSave(raw: unknown): SaveData {
     candidate.care && typeof candidate.care === 'object'
       ? (candidate.care as Record<string, unknown>)
       : {};
-
   const rawSettings =
     candidate.settings && typeof candidate.settings === 'object'
       ? (candidate.settings as Record<string, unknown>)
       : {};
 
   return {
-    schemaVersion: 1,
-    updatedAt: typeof candidate.updatedAt === 'number' ? candidate.updatedAt : Date.now(),
+    id: profileId,
+    displayName: defaults.displayName,
+    avatarAccent: defaults.avatarAccent,
     hasAdopted: Boolean(candidate.hasAdopted),
-    selectedUnicornId,
-    unicornNames,
-    unlockedUnicorns: Array.from(unlockedSet),
+    selectedAnimalId,
+    animalNames,
+    unlockedAnimals: Array.from(unlockedSet),
     customizations,
     care: {
       happiness: clamp(rawCare.happiness, 20, 100, defaults.care.happiness),
@@ -134,31 +181,122 @@ export function migrateAndValidateSave(raw: unknown): SaveData {
       0,
       Math.floor(clamp(candidate.spaCompletedCount, 0, 999999, defaults.spaCompletedCount)),
     ),
+    completedLevels: Array.from(completedLevelsSet).sort((a, b) => a - b),
+    levelBestStars,
     unlockedDecorations: Array.isArray(candidate.unlockedDecorations)
       ? candidate.unlockedDecorations.filter((d): d is string => typeof d === 'string')
       : defaults.unlockedDecorations,
-    gardenSlots: Array.isArray(candidate.gardenSlots)
-      ? candidate.gardenSlots.slice(0, 8).map((slot, idx) => {
-          const s = slot && typeof slot === 'object' ? (slot as Record<string, unknown>) : {};
-          return {
-            id: typeof s.id === 'number' ? s.id : idx,
-            flowerType: typeof s.flowerType === 'string' ? s.flowerType : null,
-            stage: clamp(s.stage, 0, 3, 0),
-          };
-        })
-      : defaults.gardenSlots,
-    castleLayout:
-      candidate.castleLayout && typeof candidate.castleLayout === 'object'
-        ? Object.fromEntries(
-            Object.entries(candidate.castleLayout as Record<string, unknown>).filter(
-              ([, v]) => typeof v === 'string',
-            ) as Array<[string, string]>,
-          )
-        : defaults.castleLayout,
     settings: {
       musicVolume: clamp(rawSettings.musicVolume, 0, 1, defaults.settings.musicVolume),
       sfxVolume: clamp(rawSettings.sfxVolume, 0, 1, defaults.settings.sfxVolume),
       muted: Boolean(rawSettings.muted),
+    },
+  };
+}
+
+function migrateV1ToV2(v1: Partial<SaveDataV1>): SaveDataV2 {
+  const base = createDefaultSaveData();
+  const sarah = createDefaultProfileData('sarah');
+
+  sarah.hasAdopted = Boolean(v1.hasAdopted);
+  if (isValidAnimalId(v1.selectedUnicornId)) {
+    sarah.selectedAnimalId = v1.selectedUnicornId;
+  }
+  if (v1.unicornNames && typeof v1.unicornNames === 'object') {
+    for (const [k, name] of Object.entries(v1.unicornNames)) {
+      if (isValidAnimalId(k) && typeof name === 'string' && name.trim()) {
+        sarah.animalNames[k] = name.trim().slice(0, 18);
+      }
+    }
+  }
+  if (Array.isArray(v1.unlockedUnicorns)) {
+    const merged = new Set<AnimalId>(sarah.unlockedAnimals);
+    for (const u of v1.unlockedUnicorns) {
+      if (isValidAnimalId(u)) merged.add(u);
+    }
+    sarah.unlockedAnimals = Array.from(merged);
+  }
+  if (v1.customizations && typeof v1.customizations === 'object') {
+    for (const [k, custom] of Object.entries(v1.customizations)) {
+      if (isValidAnimalId(k) && custom && typeof custom === 'object') {
+        sarah.customizations[k] = {
+          ...sarah.customizations[k],
+          ...custom,
+        };
+      }
+    }
+  }
+  if (typeof v1.stars === 'number') sarah.stars = Math.max(0, Math.floor(v1.stars));
+  if (typeof v1.spaCompletedCount === 'number') {
+    sarah.spaCompletedCount = Math.max(0, Math.floor(v1.spaCompletedCount));
+  }
+  if (v1.care) {
+    sarah.care = {
+      happiness: clamp(v1.care.happiness, 20, 100, 92),
+      cleanliness: clamp(v1.care.cleanliness, 20, 100, 85),
+      energy: clamp(v1.care.energy, 20, 100, 95),
+    };
+  }
+  if (v1.settings) {
+    sarah.settings = {
+      musicVolume: clamp(v1.settings.musicVolume, 0, 1, 0.42),
+      sfxVolume: clamp(v1.settings.sfxVolume, 0, 1, 0.78),
+      muted: Boolean(v1.settings.muted),
+    };
+  }
+
+  base.profiles.sarah = sarah;
+  base.updatedAt = typeof v1.updatedAt === 'number' ? v1.updatedAt : Date.now();
+  return base;
+}
+
+/**
+ * Safely migrates V1 or V2 (or partial/corrupted) saves into a valid SaveDataV2
+ * without losing any player progress.
+ */
+export function migrateAndValidateSave(raw: unknown): SaveData {
+  const defaults = createDefaultSaveData();
+  if (!raw || typeof raw !== 'object') {
+    return defaults;
+  }
+
+  const candidate = raw as Record<string, unknown>;
+
+  // Handle legacy V1 save payloads cleanly
+  if (candidate.schemaVersion === 1 || (!candidate.profiles && candidate.selectedUnicornId)) {
+    return migrateV1ToV2(candidate as Partial<SaveDataV1>);
+  }
+
+  const rawProfiles =
+    candidate.profiles && typeof candidate.profiles === 'object'
+      ? (candidate.profiles as Record<string, unknown>)
+      : {};
+
+  return {
+    schemaVersion: 2,
+    updatedAt: typeof candidate.updatedAt === 'number' ? candidate.updatedAt : Date.now(),
+    activeProfileId: isValidProfileId(candidate.activeProfileId)
+      ? candidate.activeProfileId
+      : null,
+    profiles: {
+      sarah: sanitizeProfile('sarah', rawProfiles.sarah),
+      kate: sanitizeProfile('kate', rawProfiles.kate),
+      liz: sanitizeProfile('liz', rawProfiles.liz),
+    },
+  };
+}
+
+export function updateProfileInSave(
+  save: SaveData,
+  profileId: PlayerProfileId,
+  updater: (profile: PlayerProfileData) => PlayerProfileData,
+): SaveData {
+  return {
+    ...save,
+    updatedAt: Date.now(),
+    profiles: {
+      ...save.profiles,
+      [profileId]: updater(save.profiles[profileId]),
     },
   };
 }
@@ -200,9 +338,13 @@ export async function loadSaveData(): Promise<SaveData> {
   }
 
   try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_FALLBACK_KEY);
-    if (raw) {
-      return migrateAndValidateSave(JSON.parse(raw));
+    const rawV2 = localStorage.getItem(LOCAL_STORAGE_FALLBACK_KEY);
+    if (rawV2) {
+      return migrateAndValidateSave(JSON.parse(rawV2));
+    }
+    const rawV1 = localStorage.getItem(LEGACY_V1_STORAGE_KEY);
+    if (rawV1) {
+      return migrateAndValidateSave(JSON.parse(rawV1));
     }
   } catch {
     // Corrupted localStorage; recover cleanly
@@ -220,7 +362,7 @@ export async function persistSaveData(data: SaveData): Promise<void> {
   try {
     localStorage.setItem(LOCAL_STORAGE_FALLBACK_KEY, JSON.stringify(normalized));
   } catch {
-    // Ignore storage quota errors in fallback
+    // Ignore storage quota errors
   }
 
   try {

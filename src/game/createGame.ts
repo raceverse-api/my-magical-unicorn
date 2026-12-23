@@ -1,18 +1,27 @@
 import Phaser from 'phaser';
-import type { GameSceneId, UnicornAppearance } from '@/data/types';
+import type {
+  AnimalAppearance,
+  AnimalId,
+  AnimalSpecies,
+  GameSceneId,
+  LevelId,
+} from '@/data/types';
 import { BootScene, type PhaserSharedState } from '@/game/scenes/BootScene';
 import { TitleScene } from '@/game/scenes/TitleScene';
 import { ValleyHubScene } from '@/game/scenes/ValleyHubScene';
 import { SpaScene } from '@/game/scenes/SpaScene';
+import { SalonScene } from '@/game/scenes/SalonScene';
 import { gameEvents } from '@/game/systems/eventBus';
-
-export const REFERENCE_WIDTH = 1280;
-export const REFERENCE_HEIGHT = 800;
 
 export interface UnicornGameController {
   game: Phaser.Game;
-  navigate: (scene: GameSceneId) => void;
-  updateUnicorn: (appearance: UnicornAppearance, name: string) => void;
+  navigate: (scene: GameSceneId, levelId?: LevelId) => void;
+  updateAnimal: (
+    animalId: AnimalId,
+    species: AnimalSpecies,
+    appearance: AnimalAppearance,
+    name: string,
+  ) => void;
   destroy: () => void;
 }
 
@@ -20,34 +29,39 @@ export function createUnicornGame(
   parent: HTMLElement,
   initialState: PhaserSharedState,
 ): UnicornGameController {
+  const width = Math.max(320, parent.clientWidth || window.innerWidth);
+  const height = Math.max(240, parent.clientHeight || window.innerHeight);
+
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
-    width: REFERENCE_WIDTH,
-    height: REFERENCE_HEIGHT,
-    backgroundColor: '#f4ebff',
+    width,
+    height,
+    backgroundColor: '#d9ebff',
     antialias: true,
     roundPixels: false,
     scale: {
-      mode: Phaser.Scale.FIT,
-      autoCenter: Phaser.Scale.CENTER_BOTH,
-      width: REFERENCE_WIDTH,
-      height: REFERENCE_HEIGHT,
+      mode: Phaser.Scale.RESIZE,
+      autoCenter: Phaser.Scale.NO_CENTER,
+      width: '100%',
+      height: '100%',
     },
     input: {
       activePointers: 2,
     },
-    scene: [BootScene, TitleScene, ValleyHubScene, SpaScene],
+    scene: [BootScene, TitleScene, ValleyHubScene, SpaScene, SalonScene],
   });
 
   game.registry.set('sharedState', { ...initialState });
 
   const sceneKeyMap: Record<GameSceneId, string> = {
+    profiles: 'TitleScene',
     title: 'TitleScene',
     adopt: 'TitleScene',
     valley: 'ValleyHubScene',
+    levels: 'ValleyHubScene',
     spa: 'SpaScene',
-    salon: 'ValleyHubScene',
+    salon: 'SalonScene',
     stable: 'ValleyHubScene',
     garden: 'ValleyHubScene',
     castle: 'ValleyHubScene',
@@ -57,40 +71,59 @@ export function createUnicornGame(
 
   let currentPhaserKey = sceneKeyMap[initialState.activeScene];
 
-  const navigate = (target: GameSceneId) => {
-    const shared = (game.registry.get('sharedState') as PhaserSharedState | undefined) ?? initialState;
-    game.registry.set('sharedState', { ...shared, activeScene: target });
+  const navigate = (target: GameSceneId, levelId?: LevelId) => {
+    const shared =
+      (game.registry.get('sharedState') as PhaserSharedState | undefined) ?? initialState;
+    game.registry.set('sharedState', {
+      ...shared,
+      activeScene: target,
+      activeLevelId: levelId ?? shared.activeLevelId,
+    });
 
     const targetKey = sceneKeyMap[target];
-    if (!game.scene.isActive('BootScene') && currentPhaserKey !== targetKey) {
-      game.scene.stop(currentPhaserKey);
-      game.scene.start(targetKey);
-      currentPhaserKey = targetKey;
+    if (!game.scene.isActive('BootScene')) {
+      if (currentPhaserKey !== targetKey) {
+        game.scene.stop(currentPhaserKey);
+        game.scene.start(targetKey);
+        currentPhaserKey = targetKey;
+      } else if (targetKey === 'SpaScene' && levelId !== undefined) {
+        game.scene.stop(currentPhaserKey);
+        game.scene.start(targetKey);
+      }
     }
   };
 
-  const updateUnicorn = (appearance: UnicornAppearance, name: string) => {
-    const shared = (game.registry.get('sharedState') as PhaserSharedState | undefined) ?? initialState;
+  const updateAnimal = (
+    animalId: AnimalId,
+    species: AnimalSpecies,
+    appearance: AnimalAppearance,
+    name: string,
+  ) => {
+    const shared =
+      (game.registry.get('sharedState') as PhaserSharedState | undefined) ?? initialState;
     game.registry.set('sharedState', {
       ...shared,
+      animalId,
+      species,
       appearance: { ...appearance },
-      unicornName: name,
+      animalName: name,
     });
-    gameEvents.emit('unicorn:preview', {
-      presetId: 'luna',
+    gameEvents.emit('animal:update', {
+      animalId,
+      species,
       appearance,
       name,
     });
   };
 
-  const unsubNav = gameEvents.on('scene:navigate', ({ scene }) => {
-    navigate(scene);
+  const unsubNav = gameEvents.on('scene:navigate', ({ scene, levelId }) => {
+    navigate(scene, levelId);
   });
 
   return {
     game,
     navigate,
-    updateUnicorn,
+    updateAnimal,
     destroy: () => {
       unsubNav();
       game.destroy(true);

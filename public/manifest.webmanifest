@@ -1,23 +1,23 @@
 {
   "name": "My Magical Unicorn — Rainbow Valley",
   "short_name": "Rainbow Valley",
-  "description": "Adopt, wash, groom, and care for your magical unicorn in Rainbow Valley. Completely free, offline-ready, and ad-free.",
-  "start_url": "/",
-  "scope": "/",
+  "description": "Adopt, wash, style, and play with magical unicorns and animals in Rainbow Valley.",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "landscape",
-  "background_color": "#f4ebff",
+  "background_color": "#d9ebff",
   "theme_color": "#7c5ce6",
   "categories": ["games", "kids", "entertainment"],
   "icons": [
     {
-      "src": "/icons/icon-192.png",
+      "src": "./icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "./icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

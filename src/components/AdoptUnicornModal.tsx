@@ -1,41 +1,43 @@
 import React, { useState } from 'react';
-import type { UnicornPresetId } from '@/data/types';
+import type { AnimalId } from '@/data/types';
 import {
-  pickRandomUnicornName,
-  STARTER_UNICORN_IDS,
-  UNICORN_PRESETS,
-} from '@/data/unicorns';
+  ANIMAL_PRESETS,
+  pickRandomAnimalName,
+  STARTER_ANIMAL_IDS,
+} from '@/data/animals';
 import { BackIcon, SparkleDiceIcon, StarIcon } from './Icons';
 
 interface AdoptUnicornModalProps {
-  selectedId: UnicornPresetId;
+  playerName: string;
+  selectedId: AnimalId;
   initialName: string;
-  onPreviewUnicorn: (id: UnicornPresetId) => void;
-  onConfirmAdopt: (id: UnicornPresetId, name: string) => void;
+  onPreviewAnimal: (id: AnimalId) => void;
+  onConfirmAdopt: (id: AnimalId, name: string) => void;
   onBack: () => void;
 }
 
 export const AdoptUnicornModal: React.FC<AdoptUnicornModalProps> = ({
+  playerName,
   selectedId,
   initialName,
-  onPreviewUnicorn,
+  onPreviewAnimal,
   onConfirmAdopt,
   onBack,
 }) => {
-  const [chosenId, setChosenId] = useState<UnicornPresetId>(selectedId);
-  const [name, setName] = useState<string>(initialName || UNICORN_PRESETS[selectedId].defaultName);
+  const [chosenId, setChosenId] = useState<AnimalId>(selectedId);
+  const [name, setName] = useState<string>(initialName || ANIMAL_PRESETS[selectedId].defaultName);
 
-  const handleSelect = (id: UnicornPresetId) => {
+  const handleSelect = (id: AnimalId) => {
     setChosenId(id);
-    setName(UNICORN_PRESETS[id].defaultName);
-    onPreviewUnicorn(id);
+    setName(ANIMAL_PRESETS[id].defaultName);
+    onPreviewAnimal(id);
   };
 
   const handleRandomName = () => {
-    setName(pickRandomUnicornName(name));
+    setName(pickRandomAnimalName(name));
   };
 
-  const cleanName = name.trim() || UNICORN_PRESETS[chosenId].defaultName;
+  const cleanName = name.trim() || ANIMAL_PRESETS[chosenId].defaultName;
 
   return (
     <div className="rv-overlay rv-adopt-overlay">
@@ -46,15 +48,15 @@ export const AdoptUnicornModal: React.FC<AdoptUnicornModalProps> = ({
         </button>
       </div>
 
-      <section className="rv-adopt-card" aria-label="Choose your first unicorn">
+      <section className="rv-adopt-card" aria-label="Choose your first magical friend">
         <div className="rv-adopt-header">
-          <h2>Choose Your Magical Unicorn</h2>
-          <p>Tap a friend to meet them in the meadow!</p>
+          <h2>Hi {playerName}! Choose a Friend</h2>
+          <p>Tap any unicorn or magical pet to meet them!</p>
         </div>
 
-        <div className="rv-starter-grid">
-          {STARTER_UNICORN_IDS.map((id) => {
-            const preset = UNICORN_PRESETS[id];
+        <div className="rv-starter-grid rv-starter-grid-6">
+          {STARTER_ANIMAL_IDS.map((id) => {
+            const preset = ANIMAL_PRESETS[id];
             const active = chosenId === id;
             return (
               <button
@@ -70,19 +72,19 @@ export const AdoptUnicornModal: React.FC<AdoptUnicornModalProps> = ({
                   }}
                 />
                 <span className="rv-starter-name">{preset.defaultName}</span>
-                <span className="rv-starter-tag">{preset.tagline}</span>
+                <span className="rv-starter-tag">{preset.speciesLabel}</span>
               </button>
             );
           })}
         </div>
 
         <div className="rv-name-row">
-          <label className="rv-name-label" htmlFor="unicorn-name-input">
-            Unicorn Name
+          <label className="rv-name-label" htmlFor="animal-name-input">
+            Pet Name
           </label>
           <div className="rv-name-input-wrap">
             <input
-              id="unicorn-name-input"
+              id="animal-name-input"
               type="text"
               maxLength={18}
               value={name}
@@ -94,7 +96,7 @@ export const AdoptUnicornModal: React.FC<AdoptUnicornModalProps> = ({
               type="button"
               className="rv-random-btn"
               onClick={handleRandomName}
-              aria-label="Pick a random unicorn name"
+              aria-label="Pick a random pet name"
               title="Random Name"
             >
               <SparkleDiceIcon size={24} />

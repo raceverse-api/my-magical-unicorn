@@ -10,6 +10,8 @@ export interface UnicornAnimationState {
   earBackRotRad: number;
   tailRotRad: number;
   maneRotRad: number;
+  wingRotRad: number;
+  wiggleX: number;
   bounceY: number;
   bounceScaleX: number;
   bounceScaleY: number;
@@ -17,18 +19,21 @@ export interface UnicornAnimationState {
 }
 
 /**
- * Organic, non-mechanical animation controller for the modular UnicornRig.
- * Combines incommensurate frequencies, randomized natural blinking,
- * gentle ear twitches, and damped happy-bounce impulses.
+ * Organic animation controller supporting all 6 animal species:
+ * breathing, randomized natural blinking, ear movement, tail swishing,
+ * dragon wing fluttering, tickle wiggles, cold-water shivers, nose boops,
+ * and damped happy-bounce impulses.
  */
 export class UnicornAnimator {
   private elapsedSec = 0;
   private nextBlinkAt = 2.4;
   private blinkRemaining = 0;
-  private nextEarTwitchAt = 3.8;
+  private nextEarTwitchAt = 3.6;
   private earTwitchRemaining = 0;
   private bounceVelocity = 0;
   private bounceOffset = 0;
+  private wiggleRemaining = 0;
+  private wiggleIntensity = 0;
   private baseExpression: UnicornExpression = 'happy';
   private overrideExpression: UnicornExpression | null = null;
   private overrideTimer = 0;
@@ -43,20 +48,44 @@ export class UnicornAnimator {
   }
 
   public triggerHappyBounce(strength = 1): void {
-    this.bounceVelocity = -210 * strength;
+    this.bounceVelocity = -215 * strength;
     this.triggerTemporaryExpression('delighted', 1.35);
   }
 
   public triggerSurprised(): void {
-    this.bounceVelocity = -130;
+    this.bounceVelocity = -135;
     this.triggerTemporaryExpression('surprised', 0.95);
+  }
+
+  public triggerTickleWiggle(): void {
+    this.wiggleRemaining = 1.1;
+    this.wiggleIntensity = 12;
+    this.bounceVelocity = -140;
+    this.triggerTemporaryExpression('giggling', 1.25);
+  }
+
+  public triggerColdShiver(): void {
+    this.wiggleRemaining = 1.0;
+    this.wiggleIntensity = 9;
+    this.triggerTemporaryExpression('shivering', 1.1);
+  }
+
+  public triggerNoseBoop(): void {
+    this.bounceVelocity = -110;
+    this.triggerTemporaryExpression('silly', 1.2);
+  }
+
+  public triggerSneeze(): void {
+    this.bounceVelocity = -240;
+    this.wiggleRemaining = 0.5;
+    this.wiggleIntensity = 14;
+    this.triggerTemporaryExpression('surprised', 1.0);
   }
 
   public step(deltaMs: number): UnicornAnimationState {
     const dt = Math.min(deltaMs / 1000, 0.05);
     this.elapsedSec += dt;
 
-    // Natural randomized blinking
     if (this.blinkRemaining > 0) {
       this.blinkRemaining -= dt;
     } else if (this.elapsedSec >= this.nextBlinkAt) {
@@ -64,20 +93,22 @@ export class UnicornAnimator {
       this.nextBlinkAt = this.elapsedSec + 2.4 + Math.random() * 3.1;
     }
 
-    // Subtle ear twitch
     if (this.earTwitchRemaining > 0) {
       this.earTwitchRemaining -= dt;
     } else if (this.elapsedSec >= this.nextEarTwitchAt) {
       this.earTwitchRemaining = 0.32;
-      this.nextEarTwitchAt = this.elapsedSec + 3.2 + Math.random() * 4.2;
+      this.nextEarTwitchAt = this.elapsedSec + 3.0 + Math.random() * 4.0;
     }
 
-    // Expression override timer
     if (this.overrideTimer > 0) {
       this.overrideTimer -= dt;
       if (this.overrideTimer <= 0) {
         this.overrideExpression = null;
       }
+    }
+
+    if (this.wiggleRemaining > 0) {
+      this.wiggleRemaining = Math.max(0, this.wiggleRemaining - dt);
     }
 
     // Damped spring physics for happy bouncing
@@ -91,29 +122,32 @@ export class UnicornAnimator {
       this.bounceVelocity = 0;
     }
 
-    // Soft breathing (gentle ~2.8s cycle)
     const breathPhase = Math.sin(this.elapsedSec * 2.25);
     const breathY = breathPhase * 2.6;
     const breathScaleX = 1 + breathPhase * 0.014;
     const breathScaleY = 1 - breathPhase * 0.012;
 
-    // Soft head tilt using two gentle non-repeating waves
     const headTiltRad =
-      Math.sin(this.elapsedSec * 1.15) * 0.042 + Math.sin(this.elapsedSec * 0.47) * 0.022;
+      Math.sin(this.elapsedSec * 1.15) * 0.042 +
+      Math.sin(this.elapsedSec * 0.47) * 0.022 +
+      (this.wiggleRemaining > 0 ? Math.sin(this.elapsedSec * 28) * 0.09 : 0);
     const headNodY = Math.sin(this.elapsedSec * 2.25 - 0.5) * 2.2;
 
-    // Ear motion + occasional playful twitch
     const twitchPulse =
-      this.earTwitchRemaining > 0 ? Math.sin((this.earTwitchRemaining / 0.32) * Math.PI) * 0.22 : 0;
-    const earFrontRotRad = Math.sin(this.elapsedSec * 1.6) * 0.045 - twitchPulse;
-    const earBackRotRad = Math.sin(this.elapsedSec * 1.3 + 1.1) * 0.04 + twitchPulse * 0.45;
+      this.earTwitchRemaining > 0 ? Math.sin((this.earTwitchRemaining / 0.32) * Math.PI) * 0.24 : 0;
+    const earFrontRotRad = Math.sin(this.elapsedSec * 1.6) * 0.05 - twitchPulse;
+    const earBackRotRad = Math.sin(this.elapsedSec * 1.3 + 1.1) * 0.045 + twitchPulse * 0.45;
 
-    // Flowing tail swish & mane sway
     const tailRotRad =
-      Math.sin(this.elapsedSec * 2.05) * 0.085 + Math.sin(this.elapsedSec * 0.85) * 0.035;
+      Math.sin(this.elapsedSec * 2.05) * 0.095 + Math.sin(this.elapsedSec * 0.85) * 0.035;
     const maneRotRad = Math.sin(this.elapsedSec * 1.75 - 0.4) * 0.032;
+    const wingRotRad = Math.sin(this.elapsedSec * 4.5) * 0.14;
 
-    // Squash & stretch linked to bounce
+    const wiggleX =
+      this.wiggleRemaining > 0
+        ? Math.sin(this.elapsedSec * 36) * this.wiggleIntensity * Math.min(1, this.wiggleRemaining * 2)
+        : 0;
+
     const stretch = Math.max(-0.07, Math.min(0.07, -this.bounceOffset * 0.0022));
     const bounceScaleX = 1 - stretch * 0.7;
     const bounceScaleY = 1 + stretch;
@@ -132,6 +166,8 @@ export class UnicornAnimator {
       earBackRotRad,
       tailRotRad,
       maneRotRad,
+      wingRotRad,
+      wiggleX,
       bounceY: this.bounceOffset,
       bounceScaleX,
       bounceScaleY,

@@ -1,14 +1,14 @@
-const CACHE_VERSION = 'rainbow-valley-v1';
+const CACHE_VERSION = 'rainbow-valley-v2';
 const APP_SHELL_URLS = [
-  '/',
-  '/index.html',
-  '/manifest.webmanifest',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/apple-touch-icon.png',
-  '/assets/backgrounds/title-valley.jpg',
-  '/assets/backgrounds/rainbow-valley-hub.jpg',
-  '/assets/backgrounds/spa-grotto.jpg',
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/apple-touch-icon.png',
+  './assets/backgrounds/title-valley.jpg',
+  './assets/backgrounds/rainbow-valley-hub.jpg',
+  './assets/backgrounds/spa-grotto.jpg',
 ];
 
 self.addEventListener('install', (event) => {
@@ -42,7 +42,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Navigation requests: network-first with cache fallback for offline launch
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -51,12 +50,11 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_VERSION).then((cache) => cache.put(request, clone));
           return response;
         })
-        .catch(() => caches.match('/index.html')),
+        .catch(() => caches.match('./index.html')),
     );
     return;
   }
 
-  // Static assets: cache-first with background refresh
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)

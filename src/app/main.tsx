@@ -3,11 +3,11 @@ import ReactDOM from 'react-dom/client';
 import { App } from './App';
 import '@/styles/app.css';
 
-// Register Service Worker for offline PWA support
+// Register Service Worker with relative scope so GitHub Pages subpath (/my-magical-unicorn/) works cleanly
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
-      // Service worker registration is best-effort
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {
+      // Best-effort offline registration
     });
   });
 }

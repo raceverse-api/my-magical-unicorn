@@ -1,6 +1,6 @@
 import React from 'react';
 import type { CareIndicators } from '@/data/types';
-import { VALLEY_LOCATIONS, type ValleyLocation } from '@/data/unicorns';
+import { VALLEY_LOCATIONS, type ValleyLocation } from '@/data/animals';
 import {
   DropletIcon,
   HeartIcon,
@@ -12,24 +12,30 @@ import {
 } from './Icons';
 
 interface ValleyHudProps {
-  unicornName: string;
+  playerName: string;
+  animalName: string;
   stars: number;
+  completedLevelsCount: number;
   care: CareIndicators;
   muted: boolean;
   noticeText: string | null;
   onSelectLocation: (loc: ValleyLocation) => void;
+  onSwitchProfile: () => void;
   onGoHome: () => void;
   onToggleMute: () => void;
   onOpenSettings: () => void;
 }
 
 export const ValleyHud: React.FC<ValleyHudProps> = ({
-  unicornName,
+  playerName,
+  animalName,
   stars,
+  completedLevelsCount,
   care,
   muted,
   noticeText,
   onSelectLocation,
+  onSwitchProfile,
   onGoHome,
   onToggleMute,
   onOpenSettings,
@@ -41,8 +47,17 @@ export const ValleyHud: React.FC<ValleyHudProps> = ({
           <button type="button" className="rv-circle-btn" onClick={onGoHome} aria-label="Title screen">
             <HomeIcon size={22} />
           </button>
+          <button
+            type="button"
+            className="rv-pill-btn rv-player-pill"
+            onClick={onSwitchProfile}
+            aria-label={`Switch player profile (currently ${playerName})`}
+          >
+            <span className="rv-mini-avatar">{playerName.charAt(0)}</span>
+            <span>{playerName}</span>
+          </button>
           <div className="rv-unicorn-badge">
-            <span className="rv-unicorn-badge-name">{unicornName}</span>
+            <span className="rv-unicorn-badge-name">{animalName}</span>
             <div className="rv-care-meters" aria-label="Care indicators">
               <span className="rv-care-chip" title="Happiness">
                 <HeartIcon size={16} />
@@ -90,7 +105,7 @@ export const ValleyHud: React.FC<ValleyHudProps> = ({
           <button
             key={loc.id}
             type="button"
-            className={`rv-landmark-pin ${loc.availableInMilestone ? 'is-featured' : 'is-upcoming'}`}
+            className={`rv-landmark-pin ${loc.available ? 'is-featured' : 'is-upcoming'}`}
             style={{
               left: `${loc.x * 100}%`,
               top: `${loc.y * 100}%`,
@@ -101,7 +116,11 @@ export const ValleyHud: React.FC<ValleyHudProps> = ({
             <span className="rv-landmark-dot" />
             <span className="rv-landmark-text">
               <strong>{loc.label}</strong>
-              <small>{loc.availableInMilestone ? loc.subtitle : 'Coming Soon'}</small>
+              <small>
+                {loc.id === 'levels'
+                  ? `${completedLevelsCount}/6 Completed`
+                  : loc.subtitle}
+              </small>
             </span>
           </button>
         ))}

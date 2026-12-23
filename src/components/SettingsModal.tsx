@@ -1,27 +1,29 @@
 import React, { useState } from 'react';
-import type { AudioSettings, SaveData } from '@/data/types';
+import type { AudioSettings, PlayerProfileData, SaveData } from '@/data/types';
 import { exportSaveDataJson, importSaveDataJson } from '@/persistence/saveStore';
 
 interface SettingsModalProps {
   saveData: SaveData;
+  activeProfile: PlayerProfileData;
   onUpdateAudio: (settings: AudioSettings) => void;
   onImportSave: (next: SaveData) => void;
-  onResetSave: () => void;
+  onResetProfile: () => void;
   onClose: () => void;
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   saveData,
+  activeProfile,
   onUpdateAudio,
   onImportSave,
-  onResetSave,
+  onResetProfile,
   onClose,
 }) => {
   const [showParentArea, setShowParentArea] = useState(false);
   const [importText, setImportText] = useState('');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const { settings } = saveData;
+  const { settings } = activeProfile;
 
   const handleExport = () => {
     const json = exportSaveDataJson(saveData);
@@ -29,10 +31,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'rainbow-valley-save.json';
+    link.download = 'rainbow-valley-profiles-save.json';
     link.click();
     URL.revokeObjectURL(url);
-    setStatusMessage('Save file downloaded!');
+    setStatusMessage('All 3 local profiles exported!');
   };
 
   const handleImport = () => {
@@ -50,7 +52,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     <div className="rv-modal-backdrop" role="dialog" aria-modal="true" aria-label="Settings">
       <div className="rv-modal-panel">
         <div className="rv-modal-header">
-          <h2>Sound &amp; Tablet Setup</h2>
+          <h2>{activeProfile.displayName}&apos;s Settings &amp; Install</h2>
           <button type="button" className="rv-close-btn" onClick={onClose} aria-label="Close settings">
             ×
           </button>
@@ -95,17 +97,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         <div className="rv-settings-section">
-          <h3>Install on Tablet (Offline Ready)</h3>
+          <h3>Install as an App (Offline Ready)</h3>
           <ul className="rv-install-list">
             <li>
-              <strong>iPad (Safari):</strong> Tap the <em>Share</em> button in Safari, then choose{' '}
+              <strong>iPhone / iPad (Safari):</strong> Tap <em>Share</em>, then choose{' '}
               <strong>Add to Home Screen</strong>.
             </li>
             <li>
-              <strong>Android Tablet (Chrome):</strong> Tap the browser menu and select{' '}
-              <strong>Install App</strong> or <strong>Add to Home Screen</strong>.
+              <strong>Android (Chrome):</strong> Tap the browser menu and select{' '}
+              <strong>Install app</strong> or <strong>Add to Home screen</strong>.
             </li>
           </ul>
+          <p className="rv-local-hint">
+            Note: Sarah, Kate, and Liz&apos;s profiles are saved locally on this device/browser.
+          </p>
         </div>
 
         <div className="rv-settings-section">
@@ -123,8 +128,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button type="button" className="rv-secondary-btn" onClick={handleExport}>
                   Export Save JSON
                 </button>
-                <button type="button" className="rv-danger-btn" onClick={onResetSave}>
-                  Reset All Progress
+                <button type="button" className="rv-danger-btn" onClick={onResetProfile}>
+                  Reset {activeProfile.displayName}&apos;s Progress
                 </button>
               </div>
               <textarea

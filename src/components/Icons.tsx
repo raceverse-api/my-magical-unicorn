@@ -142,11 +142,32 @@ export const SunIcon: React.FC<IconProps> = ({ size = 18, className }) => (
   </svg>
 );
 
-export const SpaToolSvg: React.FC<{ tool: 'shower' | 'shampoo' | 'sponge' | 'towel' | 'brush'; size?: number }> = ({
-  tool,
-  size = 34,
-}) => {
+export const SpaToolSvg: React.FC<{
+  tool:
+    | 'hand'
+    | 'shower'
+    | 'shampoo'
+    | 'sponge'
+    | 'towel'
+    | 'brush'
+    | 'tickle'
+    | 'treat'
+    | 'accessory';
+  size?: number;
+}> = ({ tool, size = 32 }) => {
   switch (tool) {
+    case 'hand':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <path
+            d="M8 28Q10 10 28 8Q26 26 8 28Z"
+            fill="#6ed48a"
+            stroke="#2f854b"
+            strokeWidth="2"
+          />
+          <path d="M10 26L24 12" stroke="#2f854b" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
     case 'shower':
       return (
         <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
@@ -187,6 +208,29 @@ export const SpaToolSvg: React.FC<{ tool: 'shower' | 'shampoo' | 'sponge' | 'tow
         <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
           <ellipse cx="22" cy="13" rx="9" ry="6.5" transform="rotate(-30 22 13)" fill="#ff82b8" stroke="#bf417b" strokeWidth="2" />
           <path d="M16 19L8 28" stroke="#b992ff" strokeWidth="4.5" strokeLinecap="round" />
+        </svg>
+      );
+    case 'tickle':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <path d="M9 28C12 16 18 9 29 7C27 18 20 24 9 28Z" fill="#ffb8e0" stroke="#c94b8c" strokeWidth="2" />
+          <path d="M9 28L25 11" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+    case 'treat':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <circle cx="18" cy="21" r="10" fill="#ff6b98" stroke="#c23664" strokeWidth="2" />
+          <ellipse cx="18" cy="9" rx="6" ry="3.2" fill="#56d18a" stroke="#2d8f56" strokeWidth="1.6" />
+          <circle cx="14" cy="18" r="2" fill="#ffd6e5" />
+        </svg>
+      );
+    case 'accessory':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <ellipse cx="12" cy="18" rx="7" ry="5" transform="rotate(-18 12 18)" fill="#ff6ea8" stroke="#bf3872" strokeWidth="2" />
+          <ellipse cx="24" cy="18" rx="7" ry="5" transform="rotate(18 24 18)" fill="#ff6ea8" stroke="#bf3872" strokeWidth="2" />
+          <circle cx="18" cy="18" r="3.8" fill="#ffd966" stroke="#c98818" strokeWidth="1.8" />
         </svg>
       );
   }

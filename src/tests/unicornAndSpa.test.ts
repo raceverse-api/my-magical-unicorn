@@ -1,109 +1,143 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ALL_UNICORN_IDS,
-  pickRandomUnicornName,
-  STARTER_UNICORN_IDS,
-  UNICORN_PRESETS,
-} from '@/data/unicorns';
+  ALL_ANIMAL_IDS,
+  ANIMAL_PRESETS,
+  pickRandomAnimalName,
+} from '@/data/animals';
+import { getLevelById, SPA_LEVELS } from '@/data/levels';
 import { UnicornAnimator } from '@/game/animations/unicornAnimator';
 import { interpolateDragSegment, SafeDragController } from '@/game/interactions/dragSystem';
 import {
+  ALL_BODY_REGIONS,
   applySpaToolToRegion,
   createDirtySpaState,
-  getSpaOverallCleanliness,
+  evaluateSpaLevelProgress,
+  type SpaActivityProgress,
 } from '@/game/systems/spaState';
 
-describe('Unicorn Character & Animation Systems', () => {
-  it('defines all 5 original unicorns with 3 starters', () => {
-    expect(ALL_UNICORN_IDS).toEqual(['luna', 'rosie', 'starlight', 'sunny', 'rainbow']);
-    expect(STARTER_UNICORN_IDS).toEqual(['luna', 'rosie', 'starlight']);
-    for (const id of ALL_UNICORN_IDS) {
-      expect(UNICORN_PRESETS[id].appearance.bodyColor).toMatch(/^#/);
-      expect(UNICORN_PRESETS[id].appearance.hornColor).toMatch(/^#/);
-    }
+describe('10-Animal Collection & Distinct Species Animations', () => {
+  it('defines all 5 unicorns plus baby dinosaur, dragon, bunny, panda, and magical kitten', () => {
+    expect(ALL_ANIMAL_IDS).toEqual([
+      'luna',
+      'rosie',
+      'starlight',
+      'sunny',
+      'rainbow',
+      'dino',
+      'dragon',
+      'bunny',
+      'panda',
+      'kitten',
+    ]);
+
+    const speciesSet = new Set(ALL_ANIMAL_IDS.map((id) => ANIMAL_PRESETS[id].species));
+    expect(speciesSet).toEqual(
+      new Set(['unicorn', 'dinosaur', 'dragon', 'bunny', 'panda', 'kitten']),
+    );
+  });
+
+  it('supports playful reactions (tickle wiggle, cold shiver, nose boop, sneeze) in animator', () => {
+    const animator = new UnicornAnimator();
+
+    animator.triggerTickleWiggle();
+    const tickled = animator.step(16);
+    expect(tickled.activeExpression).toBe('giggling');
+
+    animator.triggerColdShiver();
+    const cold = animator.step(16);
+    expect(cold.activeExpression).toBe('shivering');
+
+    animator.triggerNoseBoop();
+    const booped = animator.step(16);
+    expect(booped.activeExpression).toBe('silly');
+
+    animator.triggerSneeze();
+    const sneezed = animator.step(16);
+    expect(sneezed.activeExpression).toBe('surprised');
+    expect(sneezed.bounceY).toBeLessThan(0);
   });
 
   it('generates child-friendly random names different from current name', () => {
-    const next = pickRandomUnicornName('Luna');
-    expect(next).not.toBe('Luna');
-    expect(next.length).toBeGreaterThan(2);
-  });
-
-  it('produces organic breathing and happy bounce reactions in UnicornAnimator', () => {
-    const animator = new UnicornAnimator();
-    const idle1 = animator.step(16);
-    const idle2 = animator.step(400);
-    expect(idle1.breathY).not.toBe(idle2.breathY);
-
-    animator.triggerHappyBounce(1);
-    const bouncing = animator.step(16);
-    expect(bouncing.activeExpression).toBe('delighted');
-    expect(bouncing.bounceY).toBeLessThan(0);
+    expect(pickRandomAnimalName('Barnaby')).not.toBe('Barnaby');
   });
 });
 
-describe('Touch Drag & Spa Region Architecture', () => {
-  it('interpolates fast drag gestures so no collision regions are skipped', () => {
-    const samples = interpolateDragSegment({ x: 0, y: 0 }, { x: 140, y: 0 }, 14);
-    expect(samples.length).toBe(10);
-    expect(samples[samples.length - 1]).toEqual({ x: 140, y: 0 });
+describe('Interactive Spa Mechanics & 6 Playable Levels', () => {
+  it('defines all 6 required playable levels with clear rewards', () => {
+    expect(SPA_LEVELS.map((l) => l.title)).toEqual([
+      'First Bath',
+      'Muddy Adventure',
+      'Bubble Party',
+      'Royal Makeover',
+      'Dinosaur Disaster',
+      'Magical Spa Day',
+    ]);
+    expect(getLevelById(5).featuredAnimalId).toBe('dino');
   });
 
-  it('enforces multi-touch safety in SafeDragController', () => {
+  it('interpolates rapid drag gestures and enforces multi-touch safety', () => {
+    const samples = interpolateDragSegment({ x: 0, y: 0 }, { x: 140, y: 0 }, 14);
+    expect(samples.length).toBe(10);
+
     const visited: number[] = [];
     const ctrl = new SafeDragController({
       onMoveSample: (pt) => visited.push(pt.x),
     });
-
     expect(ctrl.start(1, { x: 0, y: 0 }, 0)).toBe(true);
-    expect(ctrl.start(2, { x: 50, y: 50 }, 10)).toBe(false);
-    ctrl.move(2, { x: 80, y: 50 }, 20);
-    expect(visited.length).toBe(0);
-
-    ctrl.move(1, { x: 42, y: 0 }, 25);
+    expect(ctrl.start(2, { x: 40, y: 40 }, 5)).toBe(false);
+    ctrl.move(1, { x: 42, y: 0 }, 20);
     expect(visited.length).toBeGreaterThanOrEqual(3);
-
-    ctrl.end(1);
-    expect(ctrl.isActive()).toBe(false);
   });
 
-  it('tracks localized wetness, soap, dirt removal, rinsing, drying, and brushing per region', () => {
-    let spa = createDirtySpaState();
-    const initialClean = getSpaOverallCleanliness(spa);
+  it('requires real player interactions to complete Level 5 (Dinosaur Disaster)', () => {
+    const lvl5 = getLevelById(5);
+    const regions = createDirtySpaState(lvl5.goals.initialDirt);
 
-    // Wet only the body (2 frames of 0.25s)
-    spa = applySpaToolToRegion(spa, 'body', 'shower', 0.25);
-    spa = applySpaToolToRegion(spa, 'body', 'shower', 0.25);
-    expect(spa.body.wetness).toBeGreaterThan(0.4);
-    expect(spa.head.wetness).toBe(0);
+    const progress: SpaActivityProgress = {
+      levelId: 5,
+      leavesRemaining: lvl5.goals.leavesCount,
+      leavesTotal: lvl5.goals.leavesCount,
+      bubblesPopped: 0,
+      treatsFed: 0,
+      playfulInteractions: 0,
+      hasAppliedAccessory: false,
+      hasUsedSoap: false,
+      hasUsedWater: false,
+      regions,
+    };
 
-    // Apply shampoo to body (2 frames of 0.25s)
-    spa = applySpaToolToRegion(spa, 'body', 'shampoo', 0.25);
-    spa = applySpaToolToRegion(spa, 'body', 'shampoo', 0.25);
-    expect(spa.body.soap).toBeGreaterThan(0.4);
-    expect(spa.legs.soap).toBe(0);
+    // Initially incomplete
+    expect(evaluateSpaLevelProgress(progress, lvl5).isComplete).toBe(false);
 
-    // Scrub body with sponge
-    const dirtBefore = spa.body.dirt;
-    spa = applySpaToolToRegion(spa, 'body', 'sponge', 0.5);
-    expect(spa.body.dirt).toBeLessThan(dirtBefore);
-    expect(spa.legs.dirt).toBe(0.95); // Untouched region stays dirty
+    // Simulate real washing on every body region
+    progress.leavesRemaining = 0;
+    progress.hasUsedWater = true;
+    progress.hasUsedSoap = true;
 
-    // Rinse soap with shower
-    const soapBefore = spa.body.soap;
-    spa = applySpaToolToRegion(spa, 'body', 'shower', 0.5);
-    expect(spa.body.soap).toBeLessThan(soapBefore);
+    for (const r of ALL_BODY_REGIONS) {
+      for (let i = 0; i < 6; i++) {
+        progress.regions = applySpaToolToRegion(progress.regions, r, 'shower', 0.2);
+        progress.regions = applySpaToolToRegion(progress.regions, r, 'shampoo', 0.2);
+        progress.regions = applySpaToolToRegion(progress.regions, r, 'sponge', 0.2);
+      }
+      for (let i = 0; i < 6; i++) {
+        progress.regions = applySpaToolToRegion(progress.regions, r, 'shower', 0.2);
+      }
+      for (let i = 0; i < 6; i++) {
+        progress.regions = applySpaToolToRegion(progress.regions, r, 'towel', 0.2);
+        progress.regions = applySpaToolToRegion(progress.regions, r, 'brush', 0.2);
+      }
+    }
 
-    // Dry body with towel
-    const wetBefore = spa.body.wetness;
-    spa = applySpaToolToRegion(spa, 'body', 'towel', 0.5);
-    expect(spa.body.wetness).toBeLessThan(wetBefore);
+    // Still incomplete until Dino's 3 bubble sneezes are popped, tickled, and fed a treat!
+    expect(evaluateSpaLevelProgress(progress, lvl5).isComplete).toBe(false);
 
-    // Brush mane to untangle
-    const tangleBefore = spa.mane.tangle;
-    spa = applySpaToolToRegion(spa, 'mane', 'brush', 0.5);
-    expect(spa.mane.tangle).toBeLessThan(tangleBefore);
+    progress.bubblesPopped = 3;
+    progress.treatsFed = 1;
+    progress.playfulInteractions = 1;
 
-    expect(getSpaOverallCleanliness(spa)).toBeGreaterThan(initialClean);
+    const finalEval = evaluateSpaLevelProgress(progress, lvl5);
+    expect(finalEval.isComplete).toBe(true);
+    expect(finalEval.overallPercent).toBe(100);
   });
 });

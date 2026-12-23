@@ -1,53 +1,80 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import type { AudioSettings, GameSceneId, SaveData, UnicornPresetId } from '@/data/types';
-import { UNICORN_PRESETS, type ValleyLocation } from '@/data/unicorns';
+import type {
+  AnimalAppearance,
+  AnimalId,
+  AudioSettings,
+  GameSceneId,
+  HairAccessoryId,
+  LevelId,
+  PlayerProfileId,
+  SaveData,
+} from '@/data/types';
+import { ANIMAL_PRESETS, type ValleyLocation } from '@/data/animals';
+import { getLevelById } from '@/data/levels';
 import {
-  createDefaultSaveData,
+  createDefaultProfileData,
   loadSaveData,
   persistSaveData,
+  updateProfileInSave,
 } from '@/persistence/saveStore';
-import {
-  createUnicornGame,
-  type UnicornGameController,
-} from '@/game/createGame';
+import { createUnicornGame, type UnicornGameController } from '@/game/createGame';
 import { audioEngine } from '@/game/systems/audioEngine';
+import { gameEvents } from '@/game/systems/eventBus';
+import { ProfileSelectOverlay } from '@/components/ProfileSelectOverlay';
 import { TitleOverlay } from '@/components/TitleOverlay';
 import { AdoptUnicornModal } from '@/components/AdoptUnicornModal';
 import { ValleyHud } from '@/components/ValleyHud';
+import { LevelSelectOverlay } from '@/components/LevelSelectOverlay';
 import { SpaHud } from '@/components/SpaHud';
+import { SalonOverlay } from '@/components/SalonOverlay';
 import { SettingsModal } from '@/components/SettingsModal';
+
+const QUICK_ACCESSORIES: HairAccessoryId[] = [
+  'flower-crown',
+  'butterfly-bow',
+  'star-clip',
+  'pearl-ribbon',
+];
 
 export const App: React.FC = () => {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const gameCtrlRef = useRef<UnicornGameController | null>(null);
 
   const [saveData, setSaveData] = useState<SaveData | null>(null);
-  const [activeScene, setActiveScene] = useState<GameSceneId>('title');
+  const [activeScene, setActiveScene] = useState<GameSceneId>('profiles');
+  const [activeLevelId, setActiveLevelId] = useState<LevelId>(1);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [valleyNotice, setValleyNotice] = useState<string | null>(null);
 
-  // Load saved progress from IndexedDB on startup
   useEffect(() => {
     let mounted = true;
     void loadSaveData().then((loaded) => {
       if (!mounted) return;
       setSaveData(loaded);
-      audioEngine.updateSettings(loaded.settings);
+      const profileId = loaded.activeProfileId ?? 'sarah';
+      audioEngine.updateSettings(loaded.profiles[profileId].settings);
     });
     return () => {
       mounted = false;
     };
   }, []);
 
+  const currentProfileId: PlayerProfileId = saveData?.activeProfileId ?? 'sarah';
+  const activeProfile = saveData ? saveData.profiles[currentProfileId] : null;
+
   // Boot Phaser 3 once saveData is ready
   useEffect(() => {
-    if (!saveData || !stageRef.current || gameCtrlRef.current) return;
+    if (!saveData || !activeProfile || !stageRef.current || gameCtrlRef.current) return;
 
-    const selected = saveData.selectedUnicornId;
+    const animalId = activeProfile.selectedAnimalId;
+    const preset = ANIMAL_PRESETS[animalId];
     const ctrl = createUnicornGame(stageRef.current, {
-      activeScene: 'title',
-      appearance: saveData.customizations[selected],
-      unicornName: saveData.unicornNames[selected],
+      activeScene: 'profiles',
+      activeLevelId: 1,
+      animalId,
+      species: preset.species,
+      appearance: activeProfile.customizations[animalId],
+      animalName: activeProfile.animalNames[animalId],
     });
     gameCtrlRef.current = ctrl;
 
@@ -66,117 +93,282 @@ export const App: React.FC = () => {
     });
   }, []);
 
-  const navigateTo = useCallback((nextScene: GameSceneId) => {
+  const syncAnimalToPhaser = useCallback(
+    (animalId: AnimalId, appearance: AnimalAppearance, name: string) => {
+      const preset = ANIMAL_PRESETS[animalId];
+      gameCtrlRef.current?.updateAnimal(animalId, preset.species, appearance, name);
+    },
+    [],
+  );
+
+  const navigateTo = useCallback((nextScene: GameSceneId, levelId?: LevelId) => {
     audioEngine.unlockAndStartMusic();
     audioEngine.playButtonPop();
     setActiveScene(nextScene);
-    gameCtrlRef.current?.navigate(nextScene);
-    if (nextScene === 'title' || nextScene === 'adopt') {
+    if (levelId !== undefined) setActiveLevelId(levelId);
+    gameCtrlRef.current?.navigate(nextScene, levelId);
+    if (nextScene === 'title' || nextScene === 'adopt' || nextScene === 'profiles') {
       window.dispatchEvent(new CustomEvent('rv:title-layout', { detail: nextScene }));
     }
   }, []);
 
+  // Listen for Spa level completion to award stars and save per profile!
+  useEffect(() => {
+    return gameEvents.on('spa:completed', ({ levelId, rewardStars }) => {
+      updateAndPersist((prev) => {
+        const pid = prev.activeProfileId ?? 'sarah';
+        return updateProfileInSave(prev, pid, (prof) => {
+          const completedSet = new Set<LevelId>(prof.completedLevels);
+          completedSet.add(levelId);
+          return {
+            ...prof,
+            stars: prof.stars + rewardStars,
+            spaCompletedCount: prof.spaCompletedCount + 1,
+            completedLevels: Array.from(completedSet).sort((a, b) => a - b),
+            levelBestStars: {
+              ...prof.levelBestStars,
+              [levelId]: 3,
+            },
+            care: {
+              happiness: 100,
+              cleanliness: 100,
+              energy: Math.min(100, prof.care.energy + 10),
+            },
+          };
+        });
+      });
+    });
+  }, [updateAndPersist]);
+
+  const handleSelectProfile = useCallback(
+    (profileId: PlayerProfileId) => {
+      if (!saveData) return;
+      audioEngine.unlockAndStartMusic();
+      audioEngine.playSparkleChime();
+      const prof = saveData.profiles[profileId];
+      audioEngine.updateSettings(prof.settings);
+      updateAndPersist((prev) => ({
+        ...prev,
+        activeProfileId: profileId,
+      }));
+      const aid = prof.selectedAnimalId;
+      syncAnimalToPhaser(aid, prof.customizations[aid], prof.animalNames[aid]);
+      navigateTo('title');
+    },
+    [navigateTo, saveData, syncAnimalToPhaser, updateAndPersist],
+  );
+
   const handlePlayFromTitle = useCallback(() => {
-    if (!saveData) return;
-    if (saveData.hasAdopted) {
+    if (!activeProfile) return;
+    if (activeProfile.hasAdopted) {
       navigateTo('valley');
     } else {
       navigateTo('adopt');
     }
-  }, [navigateTo, saveData]);
+  }, [activeProfile, navigateTo]);
 
-  const handlePreviewStarter = useCallback((id: UnicornPresetId) => {
-    audioEngine.unlockAndStartMusic();
-    audioEngine.playSparkleChime();
-    const preset = UNICORN_PRESETS[id];
-    gameCtrlRef.current?.updateUnicorn(preset.appearance, preset.defaultName);
-  }, []);
+  const handlePreviewAnimal = useCallback(
+    (id: AnimalId) => {
+      if (!activeProfile) return;
+      audioEngine.unlockAndStartMusic();
+      audioEngine.playSparkleChime();
+      syncAnimalToPhaser(id, activeProfile.customizations[id], activeProfile.animalNames[id]);
+    },
+    [activeProfile, syncAnimalToPhaser],
+  );
 
   const handleConfirmAdopt = useCallback(
-    (id: UnicornPresetId, chosenName: string) => {
+    (id: AnimalId, chosenName: string) => {
       audioEngine.unlockAndStartMusic();
       audioEngine.playCelebration();
       updateAndPersist((prev) => {
-        const next: SaveData = {
-          ...prev,
-          hasAdopted: true,
-          selectedUnicornId: id,
-          unicornNames: {
-            ...prev.unicornNames,
-            [id]: chosenName,
-          },
-          stars: Math.max(prev.stars, 5),
-        };
-        gameCtrlRef.current?.updateUnicorn(next.customizations[id], chosenName);
-        return next;
+        const pid = prev.activeProfileId ?? 'sarah';
+        return updateProfileInSave(prev, pid, (prof) => {
+          const unlocked = Array.from(new Set([...prof.unlockedAnimals, id]));
+          const nextProf = {
+            ...prof,
+            hasAdopted: true,
+            selectedAnimalId: id,
+            unlockedAnimals: unlocked,
+            animalNames: { ...prof.animalNames, [id]: chosenName },
+          };
+          syncAnimalToPhaser(id, nextProf.customizations[id], chosenName);
+          return nextProf;
+        });
       });
-      setActiveScene('valley');
-      gameCtrlRef.current?.navigate('valley');
+      navigateTo('valley');
     },
-    [updateAndPersist],
+    [navigateTo, syncAnimalToPhaser, updateAndPersist],
+  );
+
+  const handleStartLevel = useCallback(
+    (levelId: LevelId) => {
+      if (!activeProfile) return;
+      const lvl = getLevelById(levelId);
+      if (lvl.featuredAnimalId) {
+        const fid = lvl.featuredAnimalId;
+        updateAndPersist((prev) => {
+          const pid = prev.activeProfileId ?? 'sarah';
+          return updateProfileInSave(prev, pid, (prof) => ({
+            ...prof,
+            selectedAnimalId: fid,
+            unlockedAnimals: Array.from(new Set([...prof.unlockedAnimals, fid])),
+          }));
+        });
+        syncAnimalToPhaser(fid, activeProfile.customizations[fid], activeProfile.animalNames[fid]);
+      }
+      navigateTo('spa', levelId);
+    },
+    [activeProfile, navigateTo, syncAnimalToPhaser, updateAndPersist],
   );
 
   const handleSelectValleyLocation = useCallback(
     (loc: ValleyLocation) => {
-      if (loc.availableInMilestone && loc.id === 'spa') {
-        navigateTo('spa');
+      if (!activeProfile) return;
+      if (loc.id === 'spa') {
+        const nextUnfinished = ([1, 2, 3, 4, 5, 6] as LevelId[]).find(
+          (lvl) => !activeProfile.completedLevels.includes(lvl),
+        );
+        handleStartLevel(nextUnfinished ?? 1);
+        return;
+      }
+      if (loc.id === 'salon') {
+        navigateTo('salon');
+        return;
+      }
+      if (loc.id === 'levels') {
+        navigateTo('levels');
         return;
       }
       audioEngine.unlockAndStartMusic();
       audioEngine.playSparkleChime();
-      setValleyNotice(`${loc.label} opens in an upcoming Rainbow Valley update!`);
+      setValleyNotice(`${loc.label} is coming soon to Rainbow Valley!`);
       window.setTimeout(() => {
-        setValleyNotice((current) =>
-          current?.startsWith(loc.label) ? null : current,
-        );
-      }, 2800);
+        setValleyNotice((curr) => (curr?.startsWith(loc.label) ? null : curr));
+      }, 2600);
     },
-    [navigateTo],
+    [activeProfile, handleStartLevel, navigateTo],
   );
+
+  const handleSelectAnimalInSalon = useCallback(
+    (id: AnimalId) => {
+      if (!activeProfile) return;
+      audioEngine.playSparkleChime();
+      updateAndPersist((prev) => {
+        const pid = prev.activeProfileId ?? 'sarah';
+        return updateProfileInSave(prev, pid, (prof) => ({
+          ...prof,
+          selectedAnimalId: id,
+        }));
+      });
+      syncAnimalToPhaser(id, activeProfile.customizations[id], activeProfile.animalNames[id]);
+    },
+    [activeProfile, syncAnimalToPhaser, updateAndPersist],
+  );
+
+  const handleUnlockAnimalInSalon = useCallback(
+    (id: AnimalId) => {
+      if (!activeProfile) return;
+      const cost = ANIMAL_PRESETS[id].unlockCostStars;
+      if (activeProfile.stars < cost) return;
+      audioEngine.playCelebration();
+      updateAndPersist((prev) => {
+        const pid = prev.activeProfileId ?? 'sarah';
+        return updateProfileInSave(prev, pid, (prof) => ({
+          ...prof,
+          stars: prof.stars - cost,
+          selectedAnimalId: id,
+          unlockedAnimals: Array.from(new Set([...prof.unlockedAnimals, id])),
+        }));
+      });
+      syncAnimalToPhaser(id, activeProfile.customizations[id], activeProfile.animalNames[id]);
+    },
+    [activeProfile, syncAnimalToPhaser, updateAndPersist],
+  );
+
+  const handleUpdateAppearance = useCallback(
+    (nextAppearance: AnimalAppearance) => {
+      if (!activeProfile) return;
+      const aid = activeProfile.selectedAnimalId;
+      audioEngine.playButtonPop();
+      updateAndPersist((prev) => {
+        const pid = prev.activeProfileId ?? 'sarah';
+        return updateProfileInSave(prev, pid, (prof) => ({
+          ...prof,
+          customizations: {
+            ...prof.customizations,
+            [aid]: nextAppearance,
+          },
+        }));
+      });
+      syncAnimalToPhaser(aid, nextAppearance, activeProfile.animalNames[aid]);
+    },
+    [activeProfile, syncAnimalToPhaser, updateAndPersist],
+  );
+
+  const handleApplyQuickAccessory = useCallback(() => {
+    if (!activeProfile) return;
+    const aid = activeProfile.selectedAnimalId;
+    const current = activeProfile.customizations[aid];
+    const idx = QUICK_ACCESSORIES.indexOf(current.hairAccessory);
+    const nextAccessory = QUICK_ACCESSORIES[(idx + 1) % QUICK_ACCESSORIES.length];
+    handleUpdateAppearance({ ...current, hairAccessory: nextAccessory });
+  }, [activeProfile, handleUpdateAppearance]);
 
   const handleUpdateAudio = useCallback(
     (nextAudio: AudioSettings) => {
       audioEngine.updateSettings(nextAudio);
-      updateAndPersist((prev) => ({
-        ...prev,
-        settings: nextAudio,
-      }));
+      updateAndPersist((prev) => {
+        const pid = prev.activeProfileId ?? 'sarah';
+        return updateProfileInSave(prev, pid, (prof) => ({
+          ...prof,
+          settings: nextAudio,
+        }));
+      });
     },
     [updateAndPersist],
   );
 
   const handleToggleMute = useCallback(() => {
-    if (!saveData) return;
+    if (!activeProfile) return;
     audioEngine.unlockAndStartMusic();
     handleUpdateAudio({
-      ...saveData.settings,
-      muted: !saveData.settings.muted,
+      ...activeProfile.settings,
+      muted: !activeProfile.settings.muted,
     });
-  }, [handleUpdateAudio, saveData]);
+  }, [activeProfile, handleUpdateAudio]);
 
-  const handleImportSave = useCallback((imported: SaveData) => {
-    setSaveData(imported);
-    audioEngine.updateSettings(imported.settings);
-    void persistSaveData(imported);
-    const id = imported.selectedUnicornId;
-    gameCtrlRef.current?.updateUnicorn(imported.customizations[id], imported.unicornNames[id]);
-  }, []);
+  const handleImportSave = useCallback(
+    (imported: SaveData) => {
+      setSaveData(imported);
+      void persistSaveData(imported);
+      const pid = imported.activeProfileId ?? 'sarah';
+      const prof = imported.profiles[pid];
+      audioEngine.updateSettings(prof.settings);
+      const aid = prof.selectedAnimalId;
+      syncAnimalToPhaser(aid, prof.customizations[aid], prof.animalNames[aid]);
+    },
+    [syncAnimalToPhaser],
+  );
 
-  const handleResetSave = useCallback(() => {
-    const fresh = createDefaultSaveData();
-    setSaveData(fresh);
-    audioEngine.updateSettings(fresh.settings);
-    void persistSaveData(fresh);
-    gameCtrlRef.current?.updateUnicorn(
-      fresh.customizations[fresh.selectedUnicornId],
-      fresh.unicornNames[fresh.selectedUnicornId],
-    );
+  const handleResetCurrentProfile = useCallback(() => {
+    if (!saveData) return;
+    const pid = saveData.activeProfileId ?? 'sarah';
+    const freshProf = createDefaultProfileData(pid);
+    updateAndPersist((prev) => ({
+      ...prev,
+      profiles: {
+        ...prev.profiles,
+        [pid]: freshProf,
+      },
+    }));
+    const aid = freshProf.selectedAnimalId;
+    syncAnimalToPhaser(aid, freshProf.customizations[aid], freshProf.animalNames[aid]);
     setSettingsOpen(false);
-    setActiveScene('title');
-    gameCtrlRef.current?.navigate('title');
-  }, []);
+    navigateTo('title');
+  }, [navigateTo, saveData, syncAnimalToPhaser, updateAndPersist]);
 
-  if (!saveData) {
+  if (!saveData || !activeProfile) {
     return (
       <div className="rv-loading-screen">
         <span>Opening Rainbow Valley...</span>
@@ -184,18 +376,25 @@ export const App: React.FC = () => {
     );
   }
 
-  const activeUnicornName = saveData.unicornNames[saveData.selectedUnicornId];
+  const activeAnimalId = activeProfile.selectedAnimalId;
+  const activeAnimalName = activeProfile.animalNames[activeAnimalId];
 
   return (
     <main className="rv-shell">
       <div ref={stageRef} className="rv-stage-host" aria-label="My Magical Unicorn game canvas" />
 
+      {activeScene === 'profiles' && (
+        <ProfileSelectOverlay saveData={saveData} onSelectProfile={handleSelectProfile} />
+      )}
+
       {activeScene === 'title' && (
         <TitleOverlay
-          hasAdopted={saveData.hasAdopted}
-          unicornName={activeUnicornName}
-          muted={saveData.settings.muted}
+          playerName={activeProfile.displayName}
+          hasAdopted={activeProfile.hasAdopted}
+          animalName={activeAnimalName}
+          muted={activeProfile.settings.muted}
           onPlay={handlePlayFromTitle}
+          onSwitchProfile={() => navigateTo('profiles')}
           onToggleMute={handleToggleMute}
           onOpenSettings={() => setSettingsOpen(true)}
         />
@@ -203,9 +402,10 @@ export const App: React.FC = () => {
 
       {activeScene === 'adopt' && (
         <AdoptUnicornModal
-          selectedId={saveData.selectedUnicornId}
-          initialName={activeUnicornName}
-          onPreviewUnicorn={handlePreviewStarter}
+          playerName={activeProfile.displayName}
+          selectedId={activeAnimalId}
+          initialName={activeAnimalName}
+          onPreviewAnimal={handlePreviewAnimal}
           onConfirmAdopt={handleConfirmAdopt}
           onBack={() => navigateTo('title')}
         />
@@ -213,38 +413,79 @@ export const App: React.FC = () => {
 
       {activeScene === 'valley' && (
         <ValleyHud
-          unicornName={activeUnicornName}
-          stars={saveData.stars}
-          care={saveData.care}
-          muted={saveData.settings.muted}
+          playerName={activeProfile.displayName}
+          animalName={activeAnimalName}
+          stars={activeProfile.stars}
+          completedLevelsCount={activeProfile.completedLevels.length}
+          care={activeProfile.care}
+          muted={activeProfile.settings.muted}
           noticeText={valleyNotice}
           onSelectLocation={handleSelectValleyLocation}
+          onSwitchProfile={() => navigateTo('profiles')}
           onGoHome={() => navigateTo('title')}
           onToggleMute={handleToggleMute}
           onOpenSettings={() => setSettingsOpen(true)}
         />
       )}
 
+      {activeScene === 'levels' && (
+        <LevelSelectOverlay
+          completedLevels={activeProfile.completedLevels}
+          stars={activeProfile.stars}
+          onSelectLevel={handleStartLevel}
+          onBack={() => navigateTo('valley')}
+        />
+      )}
+
       {activeScene === 'spa' && (
         <SpaHud
-          unicornName={activeUnicornName}
-          stars={saveData.stars}
-          muted={saveData.settings.muted}
+          levelId={activeLevelId}
+          animalName={activeAnimalName}
+          stars={activeProfile.stars}
+          muted={activeProfile.settings.muted}
+          onApplyQuickAccessory={handleApplyQuickAccessory}
+          onOpenSalon={() => navigateTo('salon')}
+          onNextLevel={handleStartLevel}
+          onReplayLevel={() => gameEvents.emit('spa:replay', { levelId: activeLevelId })}
           onBackToValley={() => navigateTo('valley')}
           onToggleMute={handleToggleMute}
           onOpenSettings={() => setSettingsOpen(true)}
         />
       )}
 
+      {activeScene === 'salon' && (
+        <SalonOverlay
+          selectedAnimalId={activeAnimalId}
+          unlockedAnimals={activeProfile.unlockedAnimals}
+          animalNames={activeProfile.animalNames}
+          appearance={activeProfile.customizations[activeAnimalId]}
+          stars={activeProfile.stars}
+          onSelectAnimal={handleSelectAnimalInSalon}
+          onUnlockAnimal={handleUnlockAnimalInSalon}
+          onUpdateAppearance={handleUpdateAppearance}
+          onBack={() => navigateTo('valley')}
+        />
+      )}
+
       {settingsOpen && (
         <SettingsModal
           saveData={saveData}
+          activeProfile={activeProfile}
           onUpdateAudio={handleUpdateAudio}
           onImportSave={handleImportSave}
-          onResetSave={handleResetSave}
+          onResetProfile={handleResetCurrentProfile}
           onClose={() => setSettingsOpen(false)}
         />
       )}
+
+      {/* Friendly Rotate-to-Landscape Prompt on Portrait Mobile Devices */}
+      <div className="rv-rotate-overlay" role="status" aria-live="polite">
+        <div className="rv-rotate-card">
+          <div className="rv-rotate-phone-icon" aria-hidden="true" />
+          <h2>Please Rotate Your Device</h2>
+          <p>Turn your phone or tablet sideways to explore Rainbow Valley in fullscreen!</p>
+        </div>
+      </div>
     </main>
   );
 };
