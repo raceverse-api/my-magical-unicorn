@@ -1,0 +1,950 @@
+/* ==========================================================================
+   V1.1 Family Mini-Games Hub (9 Illustrated Cards) & Family Hall of Stars
+   Isolated stylesheet — zero edits to src/styles/app.css
+   ========================================================================== */
+
+.rv-hall-btn {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 245, 210, 0.8);
+  background: linear-gradient(135deg, #f8c64e 0%, #f09c2b 100%);
+  color: #362244;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(42, 24, 58, 0.28);
+}
+
+.rv-mg-hub-wrap {
+  position: relative;
+  z-index: 10;
+  width: min(1140px, 95vw);
+  height: calc(100vh - 108px);
+  margin: 98px auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rv-mg-diff-bar {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.rv-mg-diff-pill {
+  min-height: 36px;
+  padding: 4px 16px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background: rgba(44, 30, 62, 0.56);
+  backdrop-filter: blur(8px);
+  color: #fffdf8;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rv-mg-diff-pill.is-active {
+  background: #fff8eb;
+  color: #3b264d;
+  border-color: #f4be49;
+  box-shadow: 0 4px 12px rgba(244, 190, 73, 0.36);
+}
+
+.rv-mg-grid-9 {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  padding: 2px 4px 20px;
+}
+
+.rv-mg-card-v11 {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  border-radius: 20px;
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  background: rgba(255, 251, 244, 0.94);
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(40, 24, 58, 0.18);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  padding: 0;
+  color: #3f2b52;
+}
+
+.rv-mg-card-v11:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px rgba(40, 24, 58, 0.24);
+}
+
+.rv-mg-card-banner {
+  position: relative;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.rv-mg-card-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.rv-mg-new-badge {
+  position: absolute;
+  top: 7px;
+  left: 8px;
+  font-size: 9.5px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ff4f94;
+  color: #fff;
+  letter-spacing: 0.6px;
+}
+
+.rv-mg-tier-badge {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(44, 30, 62, 0.72);
+  color: #fffdf8;
+}
+
+.rv-mg-card-body {
+  padding: 10px 12px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.rv-mg-card-body h3 {
+  font-size: 15px;
+  font-weight: 900;
+  margin: 0;
+  color: #3b264d;
+}
+
+.rv-mg-card-body p {
+  font-size: 11.5px;
+  line-height: 1.3;
+  margin: 0;
+  color: #6b567d;
+}
+
+.rv-mg-card-footer {
+  margin-top: auto;
+  padding-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.rv-mg-card-pb {
+  font-size: 11px;
+  font-weight: 800;
+  color: #5c4572;
+}
+
+.rv-mg-card-stars {
+  font-size: 13px;
+  color: #e89b24;
+  letter-spacing: 1px;
+}
+
+.rv-mg-play-pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff5d9e 0%, #e04286 100%);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 900;
+}
+
+/* ==========================================================================
+   Shared Arena Styles for All 6 New Mini-Games
+   ========================================================================== */
+.rv-mg-arena {
+  position: relative;
+  z-index: 12;
+  width: min(920px, 94vw);
+  height: calc(100vh - 110px);
+  margin: 98px auto 0;
+  background: rgba(255, 251, 244, 0.94);
+  backdrop-filter: blur(12px);
+  border-radius: 26px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 20px 48px rgba(36, 22, 54, 0.28);
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #3b264d;
+}
+
+.rv-mg-hud-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 13.5px;
+  font-weight: 700;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(116, 93, 136, 0.16);
+}
+
+.rv-mg-feedback {
+  margin-left: auto;
+  color: #a64b7c;
+  font-weight: 800;
+}
+
+.rv-mg-progress-track {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(116, 93, 136, 0.16);
+  overflow: hidden;
+}
+
+.rv-mg-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff6ea8, #ffd24c, #56d6f5);
+  transition: width 0.2s ease;
+}
+
+.rv-mg-ctrl-btn {
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #6e4bc4 0%, #52349e 100%);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.rv-mg-subnote {
+  font-size: 12px;
+  font-weight: 800;
+  color: #745d88;
+  margin-left: auto;
+}
+
+/* Rainbow Race */
+.rv-race-track {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rv-race-lane {
+  position: relative;
+  flex: 1;
+  min-height: 44px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(130, 100, 160, 0.18);
+  background: linear-gradient(90deg, #fff5fa 0%, #f5f0ff 50%, #edfaff 100%);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.rv-race-lane.is-active {
+  border-color: #f09c2b;
+  background: linear-gradient(90deg, #ffe7f3 0%, #fff4cf 50%, #dff6ff 100%);
+}
+
+.rv-race-runner {
+  position: absolute;
+  left: 10%;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2.5px solid #ff5d9e;
+  overflow: hidden;
+  background: #fff;
+}
+
+.rv-race-runner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rv-race-item {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 24px;
+  font-weight: 900;
+  pointer-events: none;
+}
+
+.rv-race-item.is-ring { color: #f0a518; }
+.rv-race-item.is-cloud { color: #8c9bb8; }
+
+.rv-race-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Bubble Rescue */
+.rv-rescue-field {
+  position: relative;
+  flex: 1;
+  min-height: 180px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #dff6ff 0%, #f5ecff 100%);
+  overflow: hidden;
+}
+
+.rv-rescue-bubble {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6px 14px rgba(56, 38, 84, 0.18);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+/* Flower Sorting */
+.rv-sort-bench {
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+
+.rv-sort-active-flower {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 26px;
+  border-radius: 22px;
+  border: 3px solid #ff6ea8;
+  background: #fff;
+  box-shadow: 0 8px 20px rgba(54, 34, 74, 0.12);
+  cursor: grab;
+}
+
+.rv-sort-flower-dot {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+}
+
+.rv-sort-baskets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.rv-sort-basket {
+  min-height: 78px;
+  border-radius: 18px;
+  border: 2.5px solid var(--basket-accent, #d99a5b);
+  background: #fffaf0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 900;
+  color: #3b264d;
+  cursor: pointer;
+}
+
+.rv-sort-basket.is-hint {
+  box-shadow: 0 0 0 4px rgba(248, 198, 78, 0.65);
+  transform: scale(1.03);
+}
+
+.rv-sort-basket-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+}
+
+/* Unicorn Dance Party */
+.rv-dance-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.rv-dance-dancer {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 4px solid #b084ff;
+  overflow: hidden;
+  transition: transform 0.14s ease;
+}
+
+.rv-dance-dancer.is-dancing {
+  transform: scale(1.1) rotate(-4deg);
+}
+
+.rv-dance-dancer img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rv-dance-sequence-dots {
+  display: flex;
+  gap: 8px;
+}
+
+.rv-dance-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(116, 93, 136, 0.18);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+}
+
+.rv-dance-pads {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.rv-dance-pad {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: var(--pad-color, #ff7eb8);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 14px rgba(54, 34, 74, 0.22);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.rv-dance-pad.is-lit {
+  transform: scale(1.14);
+  filter: brightness(1.18);
+  box-shadow: 0 0 22px var(--pad-color, #ff7eb8);
+}
+
+.rv-dance-pad-symbol { font-size: 24px; font-weight: 900; line-height: 1; }
+.rv-dance-pad-label { font-size: 11px; font-weight: 800; }
+
+/* Bunny Hop Adventure */
+.rv-hop-course {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+
+.rv-hop-tile {
+  position: relative;
+  height: 100px;
+  border-radius: 18px;
+  border: 2px solid rgba(86, 176, 114, 0.4);
+  background: #e9faef;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+}
+
+.rv-hop-tile.is-gap {
+  background: #d8f1ff;
+  border-color: #6bc4eb;
+}
+
+.rv-hop-tile.is-finish {
+  background: #fff2cf;
+  border-color: #f0a518;
+}
+
+.rv-hop-tile.is-hint {
+  cursor: pointer;
+  box-shadow: 0 0 0 3px rgba(248, 198, 78, 0.7);
+}
+
+.rv-hop-avatar {
+  position: absolute;
+  top: -14px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2.5px solid #ff5d9e;
+  overflow: hidden;
+  background: #fff;
+}
+
+.rv-hop-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rv-hop-controls {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+
+.rv-hop-big-btn {
+  background: linear-gradient(135deg, #ff5d9e 0%, #e04286 100%);
+}
+
+/* Dragon Treasure Hunt */
+.rv-hunt-grid {
+  flex: 1;
+  display: grid;
+  gap: 8px;
+  max-width: 460px;
+  width: 100%;
+  margin: 0 auto;
+  align-content: center;
+}
+
+.rv-hunt-tile {
+  aspect-ratio: 1;
+  min-height: 46px;
+  border-radius: 14px;
+  border: 2px solid rgba(116, 93, 136, 0.25);
+  background: linear-gradient(135deg, #e7dcff 0%, #d4e8ff 100%);
+  font-size: 22px;
+  font-weight: 900;
+  color: #5b4578;
+  cursor: pointer;
+}
+
+.rv-hunt-tile.is-gem { background: #fff0b8; border-color: #f0a518; }
+.rv-hunt-tile.is-warm { background: #ffe3b8; border-color: #f29d38; }
+.rv-hunt-tile.is-aqua { background: #d6f5ff; border-color: #46c8e8; }
+.rv-hunt-tile.is-cool { background: #f2ecfa; }
+
+.rv-hunt-lock-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+
+.rv-hunt-lock-title {
+  font-size: 15px;
+  font-weight: 800;
+  margin: 0;
+}
+
+.rv-hunt-lock-row {
+  display: flex;
+  gap: 14px;
+}
+
+.rv-hunt-lock-piece {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  border: 3px solid #9b64f0;
+  background: #f5ecff;
+  font-size: 28px;
+  color: #5a3499;
+  cursor: pointer;
+}
+
+.rv-hunt-lock-piece.is-aligned {
+  border-color: #42b878;
+  background: #dcfce7;
+  color: #1f7a49;
+}
+
+/* Personal Best Banner & Centered Win Modal */
+.rv-minigames-screen .rv-celebration-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgba(34, 20, 52, 0.54);
+  backdrop-filter: blur(8px);
+  padding: 16px;
+}
+
+.rv-minigames-screen .rv-mg-win-card {
+  width: min(460px, 92vw);
+  background: #fffbf4;
+  border-radius: 26px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 24px 56px rgba(30, 16, 48, 0.38);
+  padding: 22px 24px;
+  text-align: center;
+  color: #3b264d;
+}
+
+.rv-pb-banner {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ffd24c 0%, #f09c2b 100%);
+  color: #362244;
+  font-size: 13px;
+  font-weight: 900;
+  margin-bottom: 8px;
+}
+
+.rv-win-achievements {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+
+/* ==========================================================================
+   Family Hall of Stars (LeaderboardOverlay)
+   ========================================================================== */
+.rv-lb-shell {
+  position: relative;
+  z-index: 15;
+  width: min(980px, 94vw);
+  height: calc(100dvh - 28px);
+  margin: 14px auto;
+  background: rgba(255, 251, 244, 0.95);
+  backdrop-filter: blur(14px);
+  border-radius: 26px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 22px 52px rgba(34, 20, 52, 0.32);
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #3b264d;
+  overflow: hidden;
+}
+
+.rv-lb-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.rv-lb-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rv-lb-back-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: none;
+  background: #462e66;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rv-lb-eyebrow {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #7d6491;
+  margin: 0;
+}
+
+.rv-lb-title {
+  font-size: 22px;
+  font-weight: 900;
+  margin: 0;
+}
+
+.rv-lb-info-btn {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(116, 93, 136, 0.25);
+  background: #f5effa;
+  color: #462e66;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rv-lb-parent-popover {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #f5effa;
+  border: 1px solid rgba(116, 93, 136, 0.22);
+  font-size: 12px;
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+
+.rv-lb-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  flex-shrink: 0;
+  scrollbar-width: none;
+}
+
+.rv-lb-tabs::-webkit-scrollbar { display: none; }
+
+.rv-lb-tab {
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(116, 93, 136, 0.2);
+  background: #fff;
+  color: #4e3963;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rv-lb-tab.is-active {
+  background: #462e66;
+  color: #fff;
+  border-color: #462e66;
+}
+
+.rv-lb-diff-bar {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.rv-lb-diff-pill {
+  min-height: 32px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(116, 93, 136, 0.22);
+  background: #f6f0fb;
+  color: #4c3764;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rv-lb-diff-pill.is-active {
+  background: #f09c2b;
+  color: #fff;
+  border-color: #f09c2b;
+}
+
+.rv-lb-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 24px;
+}
+
+.rv-lb-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1.5px solid rgba(116, 93, 136, 0.14);
+}
+
+.rv-lb-row.is-first {
+  background: linear-gradient(90deg, #fff9e6 0%, #fffdf8 100%);
+  border-color: #f2be49;
+}
+
+.rv-lb-row.is-me {
+  box-shadow: 0 0 0 2px rgba(155, 100, 240, 0.35);
+}
+
+.rv-lb-rank {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #f2ecfa;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+.rv-lb-avatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 2.5px solid var(--ring-accent, #ff7eb8);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.rv-lb-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rv-lb-player-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.rv-lb-player-name {
+  font-size: 15px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rv-lb-you-tag {
+  font-size: 10px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #9b64f0;
+  color: #fff;
+}
+
+.rv-lb-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 3px;
+}
+
+.rv-lb-ribbon {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff1cc;
+  color: #8a5600;
+}
+
+.rv-lb-ach-chip {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #efe6ff;
+  color: #5b3299;
+}
+
+.rv-lb-metrics {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.rv-lb-score {
+  display: block;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.rv-lb-stars {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #8f6b1e;
+}
+
+.rv-lb-empty {
+  text-align: center;
+  padding: 36px 16px;
+  color: #6b567d;
+}
+
+.rv-lb-empty-title { font-size: 16px; font-weight: 900; margin: 0 0 6px; }
+.rv-lb-empty-sub { font-size: 13px; margin: 0; }
+
+/* Compact Mobile Landscape (844x390) */
+@media (max-height: 480px) {
+  .rv-mg-hub-wrap {
+    margin-top: 76px;
+    height: calc(100vh - 82px);
+    gap: 6px;
+  }
+  .rv-mg-grid-9 {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding-bottom: 12px;
+  }
+  .rv-mg-card-banner { height: 46px; }
+  .rv-mg-card-body { padding: 5px 8px 6px; }
+  .rv-mg-card-body h3 { font-size: 12px; }
+  .rv-mg-card-body p { display: none; }
+  .rv-mg-arena {
+    margin-top: 74px;
+    height: calc(100vh - 80px);
+    padding: 8px 12px;
+    gap: 6px;
+  }
+  .rv-dance-dancer { width: 64px; height: 64px; }
+  .rv-dance-pad { width: 64px; height: 64px; }
+  .rv-lb-shell {
+    height: calc(100dvh - 14px);
+    margin: 7px auto;
+    padding: 10px 14px;
+    gap: 6px;
+  }
+  .rv-lb-title { font-size: 17px; }
+  .rv-lb-back-btn { min-height: 34px; padding: 0 12px; font-size: 12px; }
+  .rv-lb-row { padding: 7px 10px; }
+}
