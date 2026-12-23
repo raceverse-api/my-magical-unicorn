@@ -54,7 +54,7 @@ describe('SaveDataV3 Profiles, Isolation, Aalsmeer & Migration', () => {
     await persistSaveData(save);
     const reloaded = await loadSaveData();
 
-    expect(reloaded.schemaVersion).toBe(3);
+    expect(reloaded.schemaVersion).toBe(4);
     expect(reloaded.profiles.sarah.aalsmeer.pickedFlowers).toBe(14);
     expect(reloaded.profiles.sarah.aalsmeer.savedBouquets.length).toBe(1);
     expect(reloaded.profiles.sarah.castleFoundItems).toEqual(['crown', 'star']);
@@ -78,7 +78,7 @@ describe('SaveDataV3 Profiles, Isolation, Aalsmeer & Migration', () => {
     };
 
     const migrated = migrateAndValidateSave(legacyV1);
-    expect(migrated.schemaVersion).toBe(3);
+    expect(migrated.schemaVersion).toBe(4);
     expect(migrated.profiles.sarah.selectedAnimalId).toBe('starlight');
     expect(migrated.profiles.sarah.animalNames.starlight).toBe('Comet');
     expect(migrated.profiles.sarah.stars).toBe(33);
@@ -88,12 +88,12 @@ describe('SaveDataV3 Profiles, Isolation, Aalsmeer & Migration', () => {
 
   it('recovers gracefully from corrupted data and supports JSON export/import', () => {
     const recovered = migrateAndValidateSave(null);
-    expect(recovered.schemaVersion).toBe(3);
+    expect(recovered.schemaVersion).toBe(4);
     expect(Object.keys(recovered.profiles)).toEqual(['sarah', 'kate', 'liz']);
 
     const json = exportSaveDataJson(recovered);
     const parsed = importSaveDataJson(json);
-    expect(parsed?.schemaVersion).toBe(3);
+    expect(parsed?.schemaVersion).toBe(4);
     expect(importSaveDataJson('bad-json')).toBeNull();
   });
 });

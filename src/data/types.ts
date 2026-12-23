@@ -1,4 +1,18 @@
-export type PlayerProfileId = 'sarah' | 'kate' | 'liz';
+export type BuiltInProfileId = 'sarah' | 'kate' | 'liz';
+export type CustomProfileId = `p_${string}`;
+export type PlayerProfileId = BuiltInProfileId | CustomProfileId;
+
+export type DifficultyTier = 'little-explorer' | 'magical-helper' | 'master-caretaker';
+
+export type ClassicMiniGameId = 'bubbleCatch' | 'butterflyChase' | 'magicalMemory';
+export type NewMiniGameId =
+  | 'rainbowRace'
+  | 'bubbleRescue'
+  | 'flowerSorting'
+  | 'unicornDanceParty'
+  | 'bunnyHopAdventure'
+  | 'dragonTreasureHunt';
+export type MiniGameId = ClassicMiniGameId | NewMiniGameId;
 
 export type AnimalSpecies = 'unicorn' | 'dinosaur' | 'dragon' | 'bunny' | 'panda' | 'kitten';
 
@@ -153,8 +167,31 @@ export interface AalsmeerProgress {
   festivalCount: number;
 }
 
-export interface PlayerProfileData {
-  id: PlayerProfileId;
+export interface DifficultyRecord {
+  bestScore: number;
+  bestStars: number; // 0..3 mastery stars earned on this tier
+  playsCount: number;
+  completionsCount: number;
+  bestStreak: number;
+  bestTimeMs: number | null;
+  achievedAt: number | null;
+}
+
+export interface MiniGameProfileRecord {
+  byDifficulty: Record<DifficultyTier, DifficultyRecord>;
+  lastPlayedDifficulty: DifficultyTier;
+  personalBestCount: number;
+}
+
+export interface DailyRewardTracker {
+  dateKey: string; // local YYYY-MM-DD
+  completionsByGame: Partial<Record<MiniGameId, number>>;
+  pbBonusClaimedKeys: string[];
+  recentRoundNonces: string[];
+}
+
+export interface PlayerProfileDataV3 {
+  id: BuiltInProfileId;
   displayName: string;
   avatarAccent: string;
   hasAdopted: boolean;
@@ -181,18 +218,48 @@ export interface PlayerProfileData {
   settings: AudioSettings;
 }
 
+export interface PlayerProfileDataV4 extends Omit<PlayerProfileDataV3, 'id'> {
+  id: PlayerProfileId;
+  isBuiltIn: boolean;
+  avatarAnimalId: AnimalId;
+  createdAt: number;
+  lastPlayedAt: number;
+  preferredDifficulty: DifficultyTier;
+  miniGameRecords: Record<MiniGameId, MiniGameProfileRecord>;
+  miniGameAchievements: string[];
+  dailyRewards: DailyRewardTracker;
+}
+
+export type PlayerProfileData = PlayerProfileDataV4;
+
+export interface SaveDataV4 {
+  schemaVersion: 4;
+  updatedAt: number;
+  activeProfileId: PlayerProfileId | null;
+  profileOrder: PlayerProfileId[];
+  profiles: Record<PlayerProfileId, PlayerProfileDataV4>;
+}
+
+export interface SaveBackupEnvelopeV4 {
+  format: 'rainbow-valley-family-backup';
+  schemaVersion: 4;
+  exportedAt: number;
+  profileCount: number;
+  data: SaveDataV4;
+}
+
 export interface SaveDataV3 {
   schemaVersion: 3;
   updatedAt: number;
-  activeProfileId: PlayerProfileId | null;
-  profiles: Record<PlayerProfileId, PlayerProfileData>;
+  activeProfileId: BuiltInProfileId | null;
+  profiles: Record<BuiltInProfileId, PlayerProfileDataV3>;
 }
 
 export interface SaveDataV2 {
   schemaVersion: 2;
   updatedAt: number;
-  activeProfileId: PlayerProfileId | null;
-  profiles: Record<PlayerProfileId, Partial<PlayerProfileData>>;
+  activeProfileId: BuiltInProfileId | null;
+  profiles: Record<BuiltInProfileId, Partial<PlayerProfileDataV3>>;
 }
 
 export interface SaveDataV1 {
@@ -211,4 +278,4 @@ export interface SaveDataV1 {
   settings: AudioSettings;
 }
 
-export type SaveData = SaveDataV3;
+export type SaveData = SaveDataV4;

@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import type { AudioSettings, PlayerProfileData, SaveData } from '@/data/types';
+import type { AudioSettings, DifficultyTier, PlayerProfileData, SaveData } from '@/data/types';
+import { DIFFICULTY_CONFIGS, DIFFICULTY_TIERS } from '@/data/difficulty';
 import { exportSaveDataJson, importSaveDataJson } from '@/persistence/saveStore';
 
 interface SettingsModalProps {
   saveData: SaveData;
   activeProfile: PlayerProfileData;
   onUpdateAudio: (settings: AudioSettings) => void;
+  onUpdateDifficulty: (difficulty: DifficultyTier) => void;
   onImportSave: (next: SaveData) => void;
   onResetProfile: () => void;
   onClose: () => void;
@@ -15,6 +17,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   saveData,
   activeProfile,
   onUpdateAudio,
+  onUpdateDifficulty,
   onImportSave,
   onResetProfile,
   onClose,
@@ -24,6 +27,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const { settings } = activeProfile;
+  const currentDiff = DIFFICULTY_CONFIGS[activeProfile.preferredDifficulty];
 
   const handleExport = () => {
     const json = exportSaveDataJson(saveData);
@@ -31,21 +35,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'rainbow-valley-profiles-save.json';
+    link.download = 'rainbow-valley-profiles-save-v4.json';
     link.click();
     URL.revokeObjectURL(url);
-    setStatusMessage('All 3 local profiles exported!');
+    setStatusMessage(`All ${saveData.profileOrder.length} local profiles exported!`);
   };
 
-  const handleImport = () => {
-    const parsed = importSaveDataJson(importText);
+  const handleImport = (mode: 'replace' | 'merge') => {
+    const parsed = importSaveDataJson(importText, { mode, existing: saveData });
     if (!parsed) {
       setStatusMessage('That save text could not be read. Please check the JSON.');
       return;
     }
     onImportSave(parsed);
     setImportText('');
-    setStatusMessage('Progress restored successfully!');
+    setStatusMessage(
+      mode === 'merge' ? 'Profiles merged safely!' : 'Progress restored successfully!',
+    );
   };
 
   return (
@@ -53,9 +59,39 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       <div className="rv-modal-panel">
         <div className="rv-modal-header">
           <h2>{activeProfile.displayName}&apos;s Settings &amp; Install</h2>
-          <button type="button" className="rv-close-btn" onClick={onClose} aria-label="Close settings">
+          <button
+            type="button"
+            className="rv-close-btn"
+            onClick={onClose}
+            aria-label="Close settings"
+          >
             ×
           </button>
+        </div>
+
+        <div className="rv-settings-section">
+          <h3>Difficulty Preference</h3>
+          <div className="rv-diff-pill-row" role="radiogroup" aria-label="Player difficulty tier">
+            {DIFFICULTY_TIERS.map((tier) => {
+              const cfg = DIFFICULTY_CONFIGS[tier];
+              const isSelected = activeProfile.preferredDifficulty === tier;
+              return (
+                <button
+                  key={tier}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  className={`rv-diff-pill ${isSelected ? 'is-active' : ''}`}
+                  onClick={() => onUpdateDifficulty(tier)}
+                >
+                  {cfg.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="rv-local-hint">
+            <strong>{currentDiff.ageRange}:</strong> {currentDiff.description}
+          </p>
         </div>
 
         <div className="rv-settings-section">
@@ -109,7 +145,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </li>
           </ul>
           <p className="rv-local-hint">
-            Note: Sarah, Kate, and Liz&apos;s profiles are saved locally on this device/browser.
+            Note: All local family profiles ({saveData.profileOrder.length} on this device) are
+            saved privately in your browser with zero accounts or tracking.
           </p>
         </div>
 
@@ -135,13 +172,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <textarea
                 className="rv-import-area"
                 rows={3}
-                placeholder="Paste exported save JSON here to restore..."
+                placeholder="Paste exported V1–V4 save JSON here to restore..."
                 value={importText}
                 onChange={(e) => setImportText(e.target.value)}
               />
-              <button type="button" className="rv-secondary-btn" onClick={handleImport}>
-                Import Save JSON
-              </button>
+              <div className="rv-parent-actions">
+                <button
+                  type="button"
+                  className="rv-secondary-btn"
+                  onClick={() => handleImport('replace')}
+                >
+                  Import (Replace)
+                </button>
+                <button
+                  type="button"
+                  className="rv-secondary-btn"
+                  onClick={() => handleImport('merge')}
+                >
+                  Import (Merge Profiles)
+                </button>
+              </div>
               {statusMessage && <p className="rv-status-msg">{statusMessage}</p>}
             </div>
           )}

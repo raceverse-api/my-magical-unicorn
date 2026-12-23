@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App';
 import '@/styles/app.css';
+import '@/styles/family-foundation.css';
 
 // Register Service Worker with relative scope so GitHub Pages subpath (/my-magical-unicorn/) works cleanly
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

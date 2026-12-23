@@ -1,0 +1,482 @@
+/* ==========================================================================
+   V1.1 Foundation — Expanded Family Profiles (up to 12) & Difficulty Selector
+   Modular stylesheet isolated from src/styles/app.css (zero Agent A conflict)
+   ========================================================================== */
+
+.rv-profile-top-bar {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  z-index: 20;
+}
+
+.rv-profile-count-chip {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(44, 30, 62, 0.56);
+  backdrop-filter: blur(8px);
+  color: rgba(255, 250, 245, 0.94);
+  font-size: 12px;
+  font-weight: 800;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.rv-profile-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rv-profile-top-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  background: rgba(44, 30, 62, 0.62);
+  backdrop-filter: blur(8px);
+  color: #fffdf8;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.rv-profile-top-btn:hover {
+  transform: translateY(-1px);
+  background: rgba(58, 39, 82, 0.78);
+}
+
+.rv-profile-top-btn.rv-profile-top-add {
+  background: linear-gradient(135deg, #f8c64e 0%, #f09c2b 100%);
+  color: #362244;
+  border-color: rgba(255, 245, 210, 0.75);
+}
+
+.rv-profile-top-btn.is-active {
+  background: #fff8eb;
+  color: #3b264d;
+}
+
+.rv-profile-stage-v4 {
+  width: min(1060px, 94vw);
+  max-height: calc(100vh - 88px);
+  margin-top: 34px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+.rv-profile-grid-v4 {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 22px 26px;
+  padding: 6px 12px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.rv-profile-card-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.rv-profile-item-v4 {
+  min-width: 132px;
+}
+
+.rv-profile-item-v4 .rv-portrait-ring {
+  position: relative;
+}
+
+.rv-builtin-badge {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffd15c 0%, #e89b24 100%);
+  color: #3a244a;
+  font-size: 13px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  border: 2px solid #fffdf8;
+  box-shadow: 0 2px 6px rgba(42, 24, 58, 0.35);
+}
+
+.rv-add-medallion-ring {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 3px dashed rgba(255, 215, 118, 0.9);
+  background: rgba(52, 36, 72, 0.44);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.rv-add-player-tile:hover .rv-add-medallion-ring {
+  transform: scale(1.04);
+  background: rgba(68, 48, 92, 0.62);
+}
+
+.rv-add-plus {
+  font-size: 44px;
+  font-weight: 700;
+  color: #ffe299;
+  line-height: 1;
+}
+
+.rv-profile-manage-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rv-original-lock {
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffe8b3;
+  background: rgba(44, 30, 62, 0.66);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.rv-manage-mini-btn {
+  min-height: 30px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 250, 242, 0.92);
+  color: #3f2b52;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rv-manage-mini-btn.is-danger {
+  background: #ffe1ea;
+  color: #9e2248;
+  border-color: rgba(206, 60, 102, 0.35);
+}
+
+/* Add Player Modal */
+.rv-add-player-backdrop {
+  z-index: 60;
+}
+
+.rv-add-player-card {
+  width: min(760px, 94vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  background: #fffbf4;
+  border-radius: 28px;
+  padding: 22px;
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 22px;
+  box-shadow: 0 24px 56px rgba(34, 20, 52, 0.36);
+  color: #3e2b52;
+}
+
+.rv-add-player-preview {
+  background: linear-gradient(180deg, #4b336b 0%, #372352 100%);
+  color: #fffdf8;
+  border-radius: 22px;
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.rv-add-preview-ring {
+  width: 108px;
+  height: 108px;
+}
+
+.rv-add-preview-name {
+  font-size: 22px;
+  font-weight: 900;
+  margin: 4px 0 0;
+}
+
+.rv-add-preview-pet {
+  font-size: 13px;
+  color: rgba(255, 244, 252, 0.84);
+  margin: 0;
+}
+
+.rv-add-preview-diff {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffe29a;
+}
+
+.rv-add-preview-note {
+  font-size: 11px;
+  line-height: 1.4;
+  color: rgba(255, 244, 252, 0.72);
+  margin: 6px 0 0;
+}
+
+.rv-add-player-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rv-add-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rv-add-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: #745d88;
+}
+
+.rv-add-name-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  border: 2px solid rgba(116, 93, 136, 0.24);
+  background: #ffffff;
+  color: #3e2b52;
+  font-size: 16px;
+  font-weight: 800;
+  outline: none;
+}
+
+.rv-add-name-input:focus {
+  border-color: #9e73f0;
+}
+
+.rv-add-name-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rv-name-chip {
+  min-height: 30px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(116, 93, 136, 0.2);
+  background: #f5effa;
+  color: #4f3866;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rv-name-chip.is-active {
+  background: #4b336b;
+  color: #fff;
+}
+
+.rv-avatar-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+
+.rv-avatar-pick-btn {
+  width: 54px;
+  height: 54px;
+  padding: 2px;
+  border-radius: 50%;
+  border: 2.5px solid transparent;
+  background: #f4edf9;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.rv-avatar-pick-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.rv-avatar-pick-btn.is-selected {
+  border-color: #8f5ff2;
+  transform: scale(1.06);
+  box-shadow: 0 4px 12px rgba(143, 95, 242, 0.35);
+}
+
+.rv-add-row-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.rv-accent-swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.rv-accent-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2.5px solid #fff;
+  box-shadow: 0 2px 6px rgba(45, 28, 64, 0.18);
+  cursor: pointer;
+}
+
+.rv-accent-swatch.is-selected {
+  outline: 2.5px solid #3e2b52;
+  transform: scale(1.1);
+}
+
+.rv-diff-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rv-diff-pill {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(116, 93, 136, 0.22);
+  background: #f6f0fb;
+  color: #4c3764;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rv-diff-pill.is-active {
+  background: #462e66;
+  color: #fffdf8;
+  border-color: #462e66;
+}
+
+.rv-add-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.rv-add-submit-btn {
+  flex: 1;
+  min-height: 46px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #ff5d9e 0%, #e04286 100%);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(224, 66, 134, 0.32);
+}
+
+.rv-add-cancel-btn {
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(116, 93, 136, 0.25);
+  background: #fff;
+  color: #4f3a66;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rv-parent-confirm-panel {
+  width: min(440px, 92vw);
+}
+
+.rv-parent-warn {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #4d3762;
+  margin: 0 0 12px;
+}
+
+/* Compact Mobile Landscape (844x390) */
+@media (max-height: 480px) {
+  .rv-profile-top-bar {
+    top: 8px;
+    left: 12px;
+    right: 12px;
+  }
+  .rv-profile-top-btn {
+    min-height: 34px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+  .rv-profile-stage-v4 {
+    margin-top: 38px;
+    gap: 8px;
+    max-height: calc(100vh - 46px);
+  }
+  .rv-profile-stage-v4 .rv-profile-heading h1 {
+    font-size: 22px;
+  }
+  .rv-profile-grid-v4 {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x proximity;
+    gap: 16px;
+    padding: 4px 16px 8px;
+  }
+  .rv-profile-card-wrap {
+    flex: 0 0 auto;
+    scroll-snap-align: center;
+  }
+  .rv-profile-item-v4 {
+    min-width: 110px;
+  }
+  .rv-profile-item-v4 .rv-portrait-ring,
+  .rv-add-medallion-ring {
+    width: 88px;
+    height: 88px;
+  }
+  .rv-add-plus {
+    font-size: 36px;
+  }
+  .rv-add-player-card {
+    grid-template-columns: 180px 1fr;
+    padding: 14px;
+    gap: 14px;
+  }
+  .rv-add-preview-ring {
+    width: 78px;
+    height: 78px;
+  }
+  .rv-avatar-pick-btn {
+    width: 42px;
+    height: 42px;
+  }
+}
