@@ -343,6 +343,23 @@ export const ANIMAL_PRESETS: Record<AnimalId, AnimalPreset> = {
   },
 };
 
+export const ANIMAL_PORTRAITS: Record<AnimalId, string> = {
+  luna: './assets/ui/portrait-luna.png',
+  rosie: './assets/ui/portrait-rosie.jpg',
+  starlight: './assets/ui/portrait-starlight.jpg',
+  sunny: './assets/ui/portrait-sunny.jpg',
+  rainbow: './assets/ui/portrait-rainbow.jpg',
+  dino: './assets/ui/portrait-barnaby.jpg',
+  dragon: './assets/ui/portrait-ember.jpg',
+  bunny: './assets/ui/portrait-clover.jpg',
+  panda: './assets/ui/portrait-mochi.jpg',
+  kitten: './assets/ui/portrait-pip.jpg',
+};
+
+export function getAnimalPortraitSrc(animalId: AnimalId): string {
+  return ANIMAL_PORTRAITS[animalId];
+}
+
 export const ALL_ANIMAL_IDS: AnimalId[] = [
   'luna',
   'rosie',

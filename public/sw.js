@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'rainbow-valley-v4';
+const CACHE_VERSION = 'rainbow-valley-v5';
 const APP_SHELL_URLS = [
   './',
   './index.html',
@@ -8,8 +8,15 @@ const APP_SHELL_URLS = [
   './icons/apple-touch-icon.png',
   './assets/ui/home-key-visual.jpg',
   './assets/ui/portrait-luna.png',
-  './assets/ui/portrait-clover.jpg',
+  './assets/ui/portrait-rosie.jpg',
+  './assets/ui/portrait-starlight.jpg',
+  './assets/ui/portrait-sunny.jpg',
+  './assets/ui/portrait-rainbow.jpg',
   './assets/ui/portrait-barnaby.jpg',
+  './assets/ui/portrait-ember.jpg',
+  './assets/ui/portrait-clover.jpg',
+  './assets/ui/portrait-mochi.jpg',
+  './assets/ui/portrait-pip.jpg',
   './assets/backgrounds/title-valley.jpg',
   './assets/backgrounds/rainbow-valley-hub.jpg',
   './assets/backgrounds/spa-grotto.jpg',

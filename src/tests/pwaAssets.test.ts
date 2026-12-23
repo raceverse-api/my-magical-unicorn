@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { ALL_ANIMAL_IDS, getAnimalPortraitSrc } from '@/data/animals';
 
 const publicDir = path.resolve(__dirname, '../../public');
 
@@ -44,6 +45,18 @@ describe('PWA Manifest, Approved Key Visual & Destination Assets', () => {
 
     for (const rel of requiredAssets) {
       expect(fs.existsSync(path.join(publicDir, rel))).toBe(true);
+    }
+
+    const swText = fs.readFileSync(swPath, 'utf-8');
+    const seenPortraits = new Set<string>();
+    for (const animalId of ALL_ANIMAL_IDS) {
+      const portraitUrl = getAnimalPortraitSrc(animalId);
+      expect(portraitUrl.startsWith('./assets/ui/portrait-')).toBe(true);
+      expect(seenPortraits.has(portraitUrl), `Duplicate portrait URL for ${animalId}`).toBe(false);
+      seenPortraits.add(portraitUrl);
+      const rel = portraitUrl.replace(/^\.\//, '');
+      expect(fs.existsSync(path.join(publicDir, rel)), `Missing portrait file: ${rel}`).toBe(true);
+      expect(swText, `Missing sw.js precache for ${portraitUrl}`).toContain(`'${portraitUrl}'`);
     }
   });
 });

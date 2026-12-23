@@ -11,7 +11,12 @@ import type {
   PlayerProfileId,
   SaveData,
 } from '@/data/types';
-import { ANIMAL_PRESETS, PLAYER_PROFILES, type ValleyLocation } from '@/data/animals';
+import {
+  ANIMAL_PRESETS,
+  getAnimalPortraitSrc,
+  PLAYER_PROFILES,
+  type ValleyLocation,
+} from '@/data/animals';
 import { getLevelById } from '@/data/levels';
 import {
   createDefaultProfileData,
@@ -45,9 +50,7 @@ const QUICK_ACCESSORIES: HairAccessoryId[] = [
 ];
 
 function portraitForAnimal(animalId: AnimalId): string {
-  if (animalId === 'dino') return './assets/ui/portrait-barnaby.jpg';
-  if (animalId === 'bunny') return './assets/ui/portrait-clover.jpg';
-  return './assets/ui/portrait-luna.png';
+  return getAnimalPortraitSrc(animalId);
 }
 
 export const App: React.FC = () => {
