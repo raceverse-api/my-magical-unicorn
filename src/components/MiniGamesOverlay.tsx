@@ -231,6 +231,8 @@ export const MiniGamesOverlay: React.FC<MiniGamesOverlayProps> = ({
   const roundNonceRef = useRef<string>('');
   const roundStartRef = useRef<number>(Date.now());
   const memoryMismatchTimerRef = useRef<number | null>(null);
+  const hubDragStartRef = useRef<{ x: number; y: number } | null>(null);
+  const hubDraggedRef = useRef(false);
 
   const clearPendingMemoryTimer = useCallback(() => {
     if (memoryMismatchTimerRef.current !== null) {
@@ -499,11 +501,12 @@ export const MiniGamesOverlay: React.FC<MiniGamesOverlayProps> = ({
       <div className="rv-hud-top">
         <button
           type="button"
-          className="rv-icon-circle"
+          className="rv-mg-back-btn"
           onClick={view === 'menu' ? onBack : returnToMenu}
           aria-label={view === 'menu' ? 'Back to Rainbow Valley' : 'Back to Mini-Games'}
         >
-          <MonoIcon name="back" size={20} />
+          <MonoIcon name="back" size={18} />
+          <span>Back</span>
         </button>
 
         <div className="rv-scene-heading">
@@ -523,7 +526,8 @@ export const MiniGamesOverlay: React.FC<MiniGamesOverlayProps> = ({
                 setView('leaderboard');
               }}
             >
-              👑 Family Hall of Stars
+              <MonoIcon name="crown" size={16} />
+              <span>Family Hall of Stars</span>
             </button>
           )}
           <div className="rv-star-stat" aria-label={`${stars} stars`}>
@@ -554,7 +558,28 @@ export const MiniGamesOverlay: React.FC<MiniGamesOverlayProps> = ({
             })}
           </div>
 
-          <div className="rv-mg-grid-9" aria-label="Nine Mini-Games">
+          <div
+            className="rv-mg-grid-9"
+            aria-label="Nine Mini-Games"
+            onPointerDown={(e) => {
+              hubDragStartRef.current = { x: e.clientX, y: e.clientY };
+              hubDraggedRef.current = false;
+            }}
+            onPointerMove={(e) => {
+              const start = hubDragStartRef.current;
+              if (!start) return;
+              if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) {
+                hubDraggedRef.current = true;
+              }
+            }}
+            onPointerUp={() => {
+              hubDragStartRef.current = null;
+            }}
+            onPointerCancel={() => {
+              hubDragStartRef.current = null;
+              hubDraggedRef.current = false;
+            }}
+          >
             {MINI_GAME_CATALOG.map((item) => {
               const { best, bestStars } = getPersonalBestForCard(item.id);
               return (
@@ -562,7 +587,13 @@ export const MiniGamesOverlay: React.FC<MiniGamesOverlayProps> = ({
                   key={item.id}
                   type="button"
                   className="rv-mg-card-v11"
-                  onClick={() => startGame(item.id)}
+                  onClick={() => {
+                    if (hubDraggedRef.current) {
+                      hubDraggedRef.current = false;
+                      return;
+                    }
+                    startGame(item.id);
+                  }}
                 >
                   <div className="rv-mg-card-banner" style={{ background: item.bannerGradient }}>
                     {item.isNew && <span className="rv-mg-new-badge">NEW</span>}

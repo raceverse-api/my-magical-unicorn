@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DifficultyTier, MiniGameId, PlayerProfileId, SaveDataV4 } from '@/data/types';
 import { getAnimalPortraitSrc } from '@/data/animals';
 import { DIFFICULTY_CONFIGS, DIFFICULTY_TIERS } from '@/data/difficulty';
@@ -7,6 +7,7 @@ import {
   computeFamilyOverallLeaderboard,
   computeGameLeaderboard,
 } from '@/game/systems/leaderboardEngine';
+import { MonoIcon } from './Icons';
 
 interface LeaderboardOverlayProps {
   saveData: SaveDataV4;
@@ -26,6 +27,49 @@ export const LeaderboardOverlay: React.FC<LeaderboardOverlayProps> = ({
   const [selectedTab, setSelectedTab] = useState<BoardTab>('overall');
   const [difficulty, setDifficulty] = useState<DifficultyTier>(initialDifficulty);
   const [showParentInfo, setShowParentInfo] = useState(false);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const tabsRef = useRef<HTMLDivElement | null>(null);
+  const tabDragStartRef = useRef<{ x: number; y: number } | null>(null);
+  const tabDraggedRef = useRef(false);
+
+  const updateTabScrollIndicators = useCallback(() => {
+    const el = tabsRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateTabScrollIndicators();
+    const el = tabsRef.current;
+    if (!el) return;
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => updateTabScrollIndicators())
+        : null;
+    ro?.observe(el);
+    window.addEventListener('resize', updateTabScrollIndicators);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', updateTabScrollIndicators);
+    };
+  }, [updateTabScrollIndicators]);
+
+  const scrollTabsBy = useCallback((delta: number) => {
+    const el = tabsRef.current;
+    if (!el) return;
+    el.scrollBy({ left: delta, behavior: 'smooth' });
+  }, []);
+
+  const handleSelectTab = useCallback((tab: BoardTab) => {
+    if (tabDraggedRef.current) {
+      tabDraggedRef.current = false;
+      return;
+    }
+    setSelectedTab(tab);
+  }, []);
 
   const overallRows = useMemo(() => computeFamilyOverallLeaderboard(saveData), [saveData]);
 
@@ -47,7 +91,8 @@ export const LeaderboardOverlay: React.FC<LeaderboardOverlayProps> = ({
         <header className="rv-lb-header">
           <div className="rv-lb-header-left">
             <button type="button" className="rv-lb-back-btn" onClick={onBack}>
-              ← Back
+              <MonoIcon name="back" size={18} />
+              <span>Back</span>
             </button>
             <div>
               <p className="rv-lb-eyebrow">Local Offline Family Rankings</p>
@@ -75,28 +120,77 @@ export const LeaderboardOverlay: React.FC<LeaderboardOverlayProps> = ({
           </div>
         )}
 
-        <div className="rv-lb-tabs" role="tablist" aria-label="Leaderboard categories">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={selectedTab === 'overall'}
-            className={`rv-lb-tab ${selectedTab === 'overall' ? 'is-active' : ''}`}
-            onClick={() => setSelectedTab('overall')}
-          >
-            ★ Overall Family
-          </button>
-          {MINI_GAME_CATALOG.map((g) => (
+        <div
+          className={`rv-lb-tabs-wrap ${canScrollLeft ? 'can-scroll-left' : ''} ${canScrollRight ? 'can-scroll-right' : ''}`}
+        >
+          {canScrollLeft && (
             <button
-              key={g.id}
+              type="button"
+              className="rv-lb-tabs-chevron is-left"
+              aria-label="Scroll game filters left"
+              onClick={() => scrollTabsBy(-220)}
+            >
+              <MonoIcon name="back" size={16} />
+            </button>
+          )}
+          <div
+            ref={tabsRef}
+            className="rv-lb-tabs"
+            role="tablist"
+            aria-label="Leaderboard categories"
+            onScroll={updateTabScrollIndicators}
+            onPointerDown={(e) => {
+              tabDragStartRef.current = { x: e.clientX, y: e.clientY };
+              tabDraggedRef.current = false;
+            }}
+            onPointerMove={(e) => {
+              const start = tabDragStartRef.current;
+              if (!start) return;
+              if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) {
+                tabDraggedRef.current = true;
+              }
+            }}
+            onPointerUp={() => {
+              tabDragStartRef.current = null;
+            }}
+            onPointerCancel={() => {
+              tabDragStartRef.current = null;
+              tabDraggedRef.current = false;
+            }}
+          >
+            <button
               type="button"
               role="tab"
-              aria-selected={selectedTab === g.id}
-              className={`rv-lb-tab ${selectedTab === g.id ? 'is-active' : ''}`}
-              onClick={() => setSelectedTab(g.id)}
+              aria-selected={selectedTab === 'overall'}
+              className={`rv-lb-tab ${selectedTab === 'overall' ? 'is-active' : ''}`}
+              onClick={() => handleSelectTab('overall')}
             >
-              {g.shortTitle}
+              <MonoIcon name="star-solid" size={13} />
+              <span>Overall Family</span>
             </button>
-          ))}
+            {MINI_GAME_CATALOG.map((g) => (
+              <button
+                key={g.id}
+                type="button"
+                role="tab"
+                aria-selected={selectedTab === g.id}
+                className={`rv-lb-tab ${selectedTab === g.id ? 'is-active' : ''}`}
+                onClick={() => handleSelectTab(g.id)}
+              >
+                {g.shortTitle}
+              </button>
+            ))}
+          </div>
+          {canScrollRight && (
+            <button
+              type="button"
+              className="rv-lb-tabs-chevron is-right"
+              aria-label="Scroll game filters right"
+              onClick={() => scrollTabsBy(220)}
+            >
+              <MonoIcon name="back" size={16} className="rv-chevron-flip" />
+            </button>
+          )}
         </div>
 
         {selectedTab !== 'overall' && (
@@ -140,7 +234,7 @@ export const LeaderboardOverlay: React.FC<LeaderboardOverlayProps> = ({
                   className={`rv-lb-row ${isMe ? 'is-me' : ''} ${row.rank === 1 && row.mastery.score > 0 ? 'is-first' : ''}`}
                 >
                   <span className={`rv-lb-rank rank-${Math.min(4, row.rank)}`}>
-                    {row.rank === 1 ? '👑' : `#${row.rank}`}
+                    {row.rank === 1 ? <MonoIcon name="crown" size={18} /> : `#${row.rank}`}
                   </span>
                   <span
                     className="rv-lb-avatar"
@@ -166,7 +260,8 @@ export const LeaderboardOverlay: React.FC<LeaderboardOverlayProps> = ({
                     <span className="rv-lb-score">{row.mastery.score} pts</span>
                     <span className="rv-lb-stars">
                       ★ {row.mastery.totalMasteryStars}/{row.mastery.maxMasteryStars} ·{' '}
-                      {row.mastery.achievementsCount} badges
+                      {row.mastery.achievementsCount}{' '}
+                      {row.mastery.achievementsCount === 1 ? 'badge' : 'badges'}
                     </span>
                   </div>
                 </div>
@@ -191,7 +286,7 @@ export const LeaderboardOverlay: React.FC<LeaderboardOverlayProps> = ({
                   className={`rv-lb-row ${isMe ? 'is-me' : ''} ${row.rank === 1 ? 'is-first' : ''}`}
                 >
                   <span className={`rv-lb-rank rank-${Math.min(4, row.rank)}`}>
-                    {row.rank === 1 ? '👑' : `#${row.rank}`}
+                    {row.rank === 1 ? <MonoIcon name="crown" size={18} /> : `#${row.rank}`}
                   </span>
                   <span
                     className="rv-lb-avatar"
