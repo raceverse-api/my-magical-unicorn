@@ -561,6 +561,9 @@ export const MiniGamesOverlay: React.FC<MiniGamesOverlayProps> = ({
           <div
             className="rv-mg-grid-9"
             aria-label="Nine Mini-Games"
+            onWheel={(e) => {
+              e.stopPropagation();
+            }}
             onPointerDown={(e) => {
               hubDragStartRef.current = { x: e.clientX, y: e.clientY };
               hubDraggedRef.current = false;
