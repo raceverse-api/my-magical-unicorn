@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { AnimalId, DifficultyTier, PlayerProfileData, PlayerProfileId, SaveData } from '@/data/types';
 import { ANIMAL_PRESETS, getAnimalPortraitSrc } from '@/data/animals';
 import { DIFFICULTY_CONFIGS } from '@/data/difficulty';
@@ -32,6 +32,58 @@ export const ProfileSelectOverlay: React.FC<ProfileSelectOverlayProps> = ({
   const [renameInput, setRenameInput] = useState('');
   const [deletingProfile, setDeletingProfile] = useState<PlayerProfileData | null>(null);
   const [parentAnswer, setParentAnswer] = useState('');
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const railRef = useRef<HTMLElement | null>(null);
+  const swipeRef = useRef<{ startX: number; startY: number; dragged: boolean }>({
+    startX: 0,
+    startY: 0,
+    dragged: false,
+  });
+
+  const updateScrollIndicators = useCallback(() => {
+    const el = railRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    if (maxScroll <= 6) {
+      setCanScrollLeft(false);
+      setCanScrollRight(false);
+      return;
+    }
+    setCanScrollLeft(el.scrollLeft > 6);
+    setCanScrollRight(el.scrollLeft < maxScroll - 6);
+  }, []);
+
+  useEffect(() => {
+    updateScrollIndicators();
+    const el = railRef.current;
+    if (!el) return;
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateScrollIndicators) : null;
+    ro?.observe(el);
+    window.addEventListener('resize', updateScrollIndicators);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener('resize', updateScrollIndicators);
+    };
+  }, [saveData.profileOrder.length, updateScrollIndicators]);
+
+  const handleRailPointerDown = (e: React.PointerEvent) => {
+    swipeRef.current = { startX: e.clientX, startY: e.clientY, dragged: false };
+  };
+
+  const handleRailPointerMove = (e: React.PointerEvent) => {
+    if (swipeRef.current.dragged) return;
+    const dx = e.clientX - swipeRef.current.startX;
+    const dy = e.clientY - swipeRef.current.startY;
+    if (Math.hypot(dx, dy) > 10) {
+      swipeRef.current.dragged = true;
+    }
+  };
+
+  const scrollRailBy = (deltaX: number) => {
+    railRef.current?.scrollBy({ left: deltaX, behavior: 'smooth' });
+  };
 
   const profiles = saveData.profileOrder
     .map((id) => saveData.profiles[id])
@@ -96,25 +148,34 @@ export const ProfileSelectOverlay: React.FC<ProfileSelectOverlayProps> = ({
           <h1>Who is playing today?</h1>
         </header>
 
-        <section
-          className={`rv-profile-grid-v4 ${profiles.length > 4 ? 'is-multi-row' : ''}`}
-          aria-label="Player profiles"
-        >
-          {profiles.map((profile) => {
-            const petName = profile.animalNames[profile.selectedAnimalId];
-            const petSpecies = ANIMAL_PRESETS[profile.avatarAnimalId]?.speciesLabel ?? 'Friend';
-            const portraitSrc = getAnimalPortraitSrc(profile.avatarAnimalId);
-            const diffShort = DIFFICULTY_CONFIGS[profile.preferredDifficulty]?.shortLabel ?? 'Explorer';
+        <div className="rv-profile-rail-shell">
+          <section
+            ref={railRef}
+            className={`rv-profile-grid-v4 ${profiles.length > 4 ? 'is-multi-row' : ''}`}
+            aria-label="Player profiles"
+            onScroll={updateScrollIndicators}
+            onPointerDown={handleRailPointerDown}
+            onPointerMove={handleRailPointerMove}
+          >
+            {profiles.map((profile) => {
+              const petName = profile.animalNames[profile.selectedAnimalId];
+              const petSpecies = ANIMAL_PRESETS[profile.avatarAnimalId]?.speciesLabel ?? 'Friend';
+              const portraitSrc = getAnimalPortraitSrc(profile.avatarAnimalId);
+              const diffShort = DIFFICULTY_CONFIGS[profile.preferredDifficulty]?.shortLabel ?? 'Explorer';
 
-            return (
-              <div key={profile.id} className="rv-profile-card-wrap">
-                <button
-                  type="button"
-                  className="rv-profile-item rv-profile-item-v4"
-                  onClick={() => {
-                    if (!manageMode) onSelectProfile(profile.id);
-                  }}
-                >
+              return (
+                <div key={profile.id} className="rv-profile-card-wrap">
+                  <button
+                    type="button"
+                    className="rv-profile-item rv-profile-item-v4"
+                    onClick={() => {
+                      if (swipeRef.current.dragged) {
+                        swipeRef.current.dragged = false;
+                        return;
+                      }
+                      if (!manageMode) onSelectProfile(profile.id);
+                    }}
+                  >
                   <span
                     className="rv-portrait-ring"
                     style={{ ['--ring-accent' as string]: profile.avatarAccent }}
@@ -174,7 +235,13 @@ export const ProfileSelectOverlay: React.FC<ProfileSelectOverlayProps> = ({
               <button
                 type="button"
                 className="rv-profile-item rv-profile-item-v4 rv-add-player-tile"
-                onClick={() => setAddOpen(true)}
+                onClick={() => {
+                  if (swipeRef.current.dragged) {
+                    swipeRef.current.dragged = false;
+                    return;
+                  }
+                  setAddOpen(true);
+                }}
                 aria-label="Add Player"
               >
                 <span className="rv-add-medallion-ring">
@@ -190,7 +257,36 @@ export const ProfileSelectOverlay: React.FC<ProfileSelectOverlayProps> = ({
               </button>
             </div>
           )}
-        </section>
+          </section>
+
+          {canScrollLeft && (
+            <>
+              <div className="rv-rail-fade rv-rail-fade-left" aria-hidden="true" />
+              <button
+                type="button"
+                className="rv-rail-chevron rv-rail-chevron-left"
+                aria-label="Scroll profiles left"
+                onClick={() => scrollRailBy(-220)}
+              >
+                ‹
+              </button>
+            </>
+          )}
+
+          {canScrollRight && (
+            <>
+              <div className="rv-rail-fade rv-rail-fade-right" aria-hidden="true" />
+              <button
+                type="button"
+                className="rv-rail-chevron rv-rail-chevron-right"
+                aria-label="Scroll profiles right"
+                onClick={() => scrollRailBy(220)}
+              >
+                ›
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       {addOpen && (

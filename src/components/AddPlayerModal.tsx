@@ -75,7 +75,8 @@ export const AddPlayerModal: React.FC<AddPlayerModalProps> = ({
         </div>
 
         <div className="rv-add-player-form">
-          <div className="rv-add-section">
+          <div className="rv-add-player-scroll">
+            <div className="rv-add-section">
             <label className="rv-add-label" htmlFor="rv-new-player-name">
               1. Player Name
             </label>
@@ -163,6 +164,8 @@ export const AddPlayerModal: React.FC<AddPlayerModalProps> = ({
                 })}
               </div>
             </div>
+          </div>
+
           </div>
 
           <div className="rv-add-actions">
