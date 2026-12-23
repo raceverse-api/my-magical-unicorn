@@ -664,6 +664,8 @@ input:focus-visible {
 }
 
 .rv-salon-scroll {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   max-height: 52vh;
 }
@@ -754,6 +756,7 @@ input:focus-visible {
 }
 
 .rv-locked-feedback {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 8px;

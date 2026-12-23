@@ -117,7 +117,9 @@ describe('Defect 3 — SalonOverlay locked animal feedback', () => {
     clickButtonByText('Sunny');
 
     const feedback = container.querySelector('.rv-locked-feedback');
+    const scrollArea = container.querySelector('.rv-salon-scroll');
     expect(feedback).not.toBeNull();
+    expect(scrollArea?.contains(feedback)).toBe(false);
     expect(feedback?.textContent).toContain('Sunny');
     expect(feedback?.textContent).toContain('10 ★');
     expect(feedback?.textContent).toContain('5 more ★');

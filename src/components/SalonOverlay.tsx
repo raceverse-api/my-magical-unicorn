@@ -118,19 +118,19 @@ export const SalonOverlay: React.FC<SalonOverlayProps> = ({
           ))}
         </div>
 
+        {tab === 'pets' && lockedNotice && (
+          <div className="rv-locked-feedback" role="status" aria-live="polite">
+            <MonoIcon name="lock" size={16} />
+            <span>
+              <strong>{lockedNotice.name}</strong> needs {lockedNotice.requiredStars} ★ — earn{' '}
+              <strong>{lockedNotice.neededStars} more ★</strong> to unlock!
+            </span>
+          </div>
+        )}
+
         <div className="rv-salon-scroll">
           {tab === 'pets' && (
-            <div className="rv-custom-stack">
-              {lockedNotice && (
-                <div className="rv-locked-feedback" role="status" aria-live="polite">
-                  <MonoIcon name="lock" size={16} />
-                  <span>
-                    <strong>{lockedNotice.name}</strong> needs {lockedNotice.requiredStars} ★ — earn{' '}
-                    <strong>{lockedNotice.neededStars} more ★</strong> to unlock!
-                  </span>
-                </div>
-              )}
-              <div className="rv-pet-strip">
+            <div className="rv-pet-strip">
                 {ALL_ANIMAL_IDS.map((id) => {
                   const preset = ANIMAL_PRESETS[id];
                   const unlocked = unlockedAnimals.includes(id);
@@ -170,7 +170,6 @@ export const SalonOverlay: React.FC<SalonOverlayProps> = ({
                   );
                 })}
               </div>
-            </div>
           )}
 
           {tab === 'colors' && (
