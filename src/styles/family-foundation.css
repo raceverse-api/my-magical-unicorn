@@ -63,12 +63,13 @@
 }
 
 .rv-profile-stage-v4 {
-  width: min(1060px, 94vw);
+  width: min(1080px, 94vw);
   max-height: calc(100vh - 88px);
-  margin-top: 34px;
+  margin: 34px auto 0;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 18px;
 }
 
@@ -77,6 +78,7 @@
   width: 100%;
   min-height: 0;
   display: flex;
+  justify-content: center;
   flex: 1;
 }
 
@@ -86,18 +88,43 @@
 }
 
 .rv-profile-grid-v4 {
+  --rv-portrait-size: clamp(132px, 13.5vw, 152px);
+  --rv-card-width: calc(var(--rv-portrait-size) + 28px);
   width: 100%;
+  margin: 0 auto;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: flex-start;
-  gap: 22px 26px;
+  align-content: center;
+  gap: 22px 24px;
   padding: 6px 12px 16px;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 
+.rv-profile-grid-v4.is-count-medium {
+  --rv-portrait-size: clamp(114px, 10.6vw, 132px);
+  --rv-card-width: calc(var(--rv-portrait-size) + 24px);
+  gap: 20px 20px;
+}
+
+.rv-profile-grid-v4.is-count-balanced {
+  --rv-portrait-size: clamp(106px, 10vw, 124px);
+  --rv-card-width: calc(var(--rv-portrait-size) + 22px);
+  max-width: calc(4 * (var(--rv-card-width) + 24px));
+  gap: 20px 22px;
+}
+
+.rv-profile-grid-v4.is-count-large {
+  --rv-portrait-size: clamp(98px, 9.2vw, 114px);
+  --rv-card-width: calc(var(--rv-portrait-size) + 22px);
+  gap: 18px 18px;
+}
+
 .rv-profile-card-wrap {
+  width: var(--rv-card-width);
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -105,11 +132,49 @@
 }
 
 .rv-profile-item-v4 {
-  min-width: 132px;
+  width: 100%;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
 }
 
 .rv-profile-item-v4 .rv-portrait-ring {
   position: relative;
+  width: var(--rv-portrait-size);
+  height: var(--rv-portrait-size);
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.rv-profile-item-v4 .rv-profile-name {
+  line-height: 1.2;
+  min-height: 1.2em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rv-profile-item-v4 .rv-profile-sub {
+  margin-top: -6px;
+  line-height: 1.25;
+  min-height: 1.25em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rv-profile-item-v4 .rv-profile-progress {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 24px;
+  line-height: 1;
 }
 
 .rv-builtin-badge {
@@ -130,12 +195,15 @@
 }
 
 .rv-add-medallion-ring {
-  width: 112px;
-  height: 112px;
+  width: var(--rv-portrait-size);
+  height: var(--rv-portrait-size);
+  box-sizing: border-box;
+  flex-shrink: 0;
   border-radius: 50%;
-  border: 3px dashed rgba(255, 215, 118, 0.9);
+  border: 3px dashed rgba(255, 215, 118, 0.92);
   background: rgba(52, 36, 72, 0.44);
   backdrop-filter: blur(8px);
+  box-shadow: 0 18px 40px rgba(18, 8, 36, 0.35);
   display: grid;
   place-items: center;
   transition: transform 0.16s ease, background 0.16s ease;
@@ -147,7 +215,7 @@
 }
 
 .rv-add-plus {
-  font-size: 44px;
+  font-size: calc(var(--rv-portrait-size) * 0.4);
   font-weight: 700;
   color: #ffe299;
   line-height: 1;
@@ -466,25 +534,42 @@
     font-size: 12px;
   }
   .rv-profile-stage-v4 {
-    margin-top: 38px;
+    width: 100%;
+    margin: 38px auto 0;
     gap: 8px;
     max-height: calc(100vh - 46px);
   }
   .rv-profile-stage-v4 .rv-profile-heading h1 {
     font-size: 22px;
   }
-  .rv-profile-grid-v4 {
+  .rv-profile-grid-v4,
+  .rv-profile-grid-v4.is-count-medium,
+  .rv-profile-grid-v4.is-count-balanced,
+  .rv-profile-grid-v4.is-count-large {
+    --rv-portrait-size: 92px;
+    --rv-card-width: 120px;
+    max-width: 100%;
     flex-wrap: nowrap;
     justify-content: flex-start;
+    align-content: flex-start;
     overflow-x: auto;
     overflow-y: hidden;
     scroll-snap-type: x proximity;
     gap: 16px;
-    padding: 4px 44px 8px 16px;
+    padding: 4px 18px 8px;
     scrollbar-width: none;
+  }
+  .rv-profile-grid-v4.has-overflow {
+    padding: 4px 44px 8px 18px;
   }
   .rv-profile-grid-v4::-webkit-scrollbar {
     display: none;
+  }
+  .rv-profile-card-wrap:first-child {
+    margin-left: auto;
+  }
+  .rv-profile-card-wrap:last-child {
+    margin-right: auto;
   }
   .rv-rail-fade {
     display: block;
@@ -533,15 +618,17 @@
     scroll-snap-align: center;
   }
   .rv-profile-item-v4 {
-    min-width: 110px;
+    gap: 6px;
   }
-  .rv-profile-item-v4 .rv-portrait-ring,
-  .rv-add-medallion-ring {
-    width: 88px;
-    height: 88px;
+  .rv-profile-item-v4 .rv-profile-name {
+    font-size: 1.08rem;
+  }
+  .rv-profile-item-v4 .rv-profile-sub {
+    margin-top: -4px;
+    font-size: 0.76rem;
   }
   .rv-add-plus {
-    font-size: 36px;
+    font-size: 38px;
   }
   .rv-add-player-card {
     grid-template-columns: 168px 1fr;

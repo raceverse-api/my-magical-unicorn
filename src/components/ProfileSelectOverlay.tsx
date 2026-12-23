@@ -90,6 +90,16 @@ export const ProfileSelectOverlay: React.FC<ProfileSelectOverlayProps> = ({
     .filter((p): p is PlayerProfileData => Boolean(p));
 
   const canAddMore = profiles.length < MAX_PROFILES;
+  const totalCards = profiles.length + (canAddMore ? 1 : 0);
+  const countTierClass =
+    totalCards <= 4
+      ? 'is-count-compact'
+      : totalCards <= 6
+        ? 'is-count-medium'
+        : totalCards <= 8
+          ? 'is-count-balanced is-multi-row'
+          : 'is-count-large is-multi-row';
+  const hasRailOverflow = canScrollLeft || canScrollRight;
 
   const handleOpenRename = (profile: PlayerProfileData) => {
     setRenamingProfile(profile);
@@ -151,7 +161,7 @@ export const ProfileSelectOverlay: React.FC<ProfileSelectOverlayProps> = ({
         <div className="rv-profile-rail-shell">
           <section
             ref={railRef}
-            className={`rv-profile-grid-v4 ${profiles.length > 4 ? 'is-multi-row' : ''}`}
+            className={`rv-profile-grid-v4 ${countTierClass} ${hasRailOverflow ? 'has-overflow' : ''}`}
             aria-label="Player profiles"
             onScroll={updateScrollIndicators}
             onPointerDown={handleRailPointerDown}
