@@ -81,9 +81,9 @@ describe('MMU-V1-FULL-CHARACTER-ROLLOUT-04: Complete 10-Animal Painterly Pipelin
     expect(hornDecTextures.size).toBe(3);
   });
 
-  it('has all 73 painterly sprite layers present on disk, precached in sw.js, and zero orphan files', () => {
+  it('has all 74 painterly sprite layers present on disk, precached in sw.js, and zero orphan files', () => {
     const manifest = getCharacterAssetManifest();
-    expect(manifest.length).toBe(73);
+    expect(manifest.length).toBe(74);
 
     const swText = fs.readFileSync(path.join(publicDir, 'sw.js'), 'utf-8');
     const manifestRelPaths = new Set<string>();

@@ -25,6 +25,7 @@ const APP_SHELL_URLS = [
   './assets/characters/luna/head.png',
   './assets/characters/luna/back-mane.png',
   './assets/characters/luna/back-mane-braided.png',
+  './assets/characters/luna/back-mane-twinkle-waves.png',
   './assets/characters/luna/front-mane.png',
   './assets/characters/luna/front-mane-royal-curls.png',
   './assets/characters/luna/front-mane-starlight-fringe.png',

@@ -612,6 +612,7 @@ export function getCharacterAssetManifest(): Array<{ key: string; path: string }
     { key: 'char-luna-head', path: './assets/characters/luna/head.png' },
     { key: 'char-luna-back-mane', path: './assets/characters/luna/back-mane.png' },
     { key: 'char-luna-back-mane-braided', path: './assets/characters/luna/back-mane-braided.png' },
+    { key: 'char-luna-back-mane-twinkle-waves', path: './assets/characters/luna/back-mane-twinkle-waves.png' },
     { key: 'char-luna-front-mane', path: './assets/characters/luna/front-mane.png' },
     { key: 'char-luna-front-mane-royal-curls', path: './assets/characters/luna/front-mane-royal-curls.png' },
     { key: 'char-luna-front-mane-starlight-fringe', path: './assets/characters/luna/front-mane-starlight-fringe.png' },
