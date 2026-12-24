@@ -10,6 +10,7 @@ import {
   type PainterlyTextureBundle,
 } from '@/assets/unicorns/painterlySpriteFactory';
 import {
+  CLOVER_EAR_TRANSFORMS,
   getSpeciesRigConfig,
   resolveHairAccessoryAnchor,
   SPECIES_RIG_CONFIGS,
@@ -216,13 +217,34 @@ export class AnimalRig extends Phaser.GameObjects.Container {
       this.headPivot.add(this.pBackMane);
     }
 
+    const bunnyEarDelta =
+      this.species === 'bunny'
+        ? CLOVER_EAR_TRANSFORMS[this.appearance.earPosition ?? 'upright-alert']
+        : null;
+
     if (cfg.earBack && bundle.earBack) {
-      this.pEarBack = this.createPartImage(bundle.earBack, cfg.earBack);
+      const p: PartPlacement = bunnyEarDelta
+        ? {
+            ...cfg.earBack,
+            x: cfg.earBack.x + bunnyEarDelta.earBack.dx,
+            y: cfg.earBack.y + bunnyEarDelta.earBack.dy,
+            baseRotRad: cfg.earBack.baseRotRad + bunnyEarDelta.earBack.dRotRad,
+          }
+        : cfg.earBack;
+      this.pEarBack = this.createPartImage(bundle.earBack, p);
       this.headPivot.add(this.pEarBack);
     }
 
     if (cfg.earFrontBehindHead && cfg.earFront && bundle.earFront) {
-      this.pEarFront = this.createPartImage(bundle.earFront, cfg.earFront);
+      const p: PartPlacement = bunnyEarDelta
+        ? {
+            ...cfg.earFront,
+            x: cfg.earFront.x + bunnyEarDelta.earFront.dx,
+            y: cfg.earFront.y + bunnyEarDelta.earFront.dy,
+            baseRotRad: cfg.earFront.baseRotRad + bunnyEarDelta.earFront.dRotRad,
+          }
+        : cfg.earFront;
+      this.pEarFront = this.createPartImage(bundle.earFront, p);
       this.headPivot.add(this.pEarFront);
     }
 
@@ -259,7 +281,11 @@ export class AnimalRig extends Phaser.GameObjects.Container {
       this.headPivot.add(this.pFrontMane);
     }
 
-    const hairAnchor = resolveHairAccessoryAnchor(this.species, this.appearance.hairAccessory);
+    const hairAnchor = resolveHairAccessoryAnchor(
+      this.species,
+      this.appearance.hairAccessory,
+      this.appearance.earPosition ?? 'upright-alert',
+    );
 
     if (bundle.hairAccessory && hairAnchor.behindFrontEar) {
       this.pHairAcc = this.scene.add
@@ -271,7 +297,15 @@ export class AnimalRig extends Phaser.GameObjects.Container {
     }
 
     if (!cfg.earFrontBehindHead && cfg.earFront && bundle.earFront) {
-      this.pEarFront = this.createPartImage(bundle.earFront, cfg.earFront);
+      const p: PartPlacement = bunnyEarDelta
+        ? {
+            ...cfg.earFront,
+            x: cfg.earFront.x + bunnyEarDelta.earFront.dx,
+            y: cfg.earFront.y + bunnyEarDelta.earFront.dy,
+            baseRotRad: cfg.earFront.baseRotRad + bunnyEarDelta.earFront.dRotRad,
+          }
+        : cfg.earFront;
+      this.pEarFront = this.createPartImage(bundle.earFront, p);
       this.headPivot.add(this.pEarFront);
     }
 
@@ -459,12 +493,18 @@ export class AnimalRig extends Phaser.GameObjects.Container {
       this.pFarHind.y = cfg.limbs.farHind.y + state.frontLegY * 0.35;
     }
 
-    const earMult = cfg.archetype === 'compact-hopper' ? 1.15 : 0.7;
+    const earMult = cfg.archetype === 'compact-hopper' ? 0.72 : 0.7;
+    const animEarDelta =
+      this.species === 'bunny'
+        ? CLOVER_EAR_TRANSFORMS[this.appearance.earPosition ?? 'upright-alert']
+        : null;
     if (this.pEarFront && cfg.earFront) {
-      this.pEarFront.rotation = cfg.earFront.baseRotRad + state.earFrontRotRad * earMult;
+      const baseRot = cfg.earFront.baseRotRad + (animEarDelta?.earFront.dRotRad ?? 0);
+      this.pEarFront.rotation = baseRot + state.earFrontRotRad * earMult;
     }
     if (this.pEarBack && cfg.earBack) {
-      this.pEarBack.rotation = cfg.earBack.baseRotRad + state.earBackRotRad * earMult;
+      const baseRot = cfg.earBack.baseRotRad + (animEarDelta?.earBack.dRotRad ?? 0);
+      this.pEarBack.rotation = baseRot + state.earBackRotRad * earMult;
     }
     if (this.pBackMane && bundle.backManePlacement) {
       this.pBackMane.rotation = bundle.backManePlacement.baseRotRad + state.maneRotRad;

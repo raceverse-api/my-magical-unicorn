@@ -40,11 +40,35 @@ export type HairAccessoryId =
   | 'flower-crown'
   | 'pearl-ribbon'
   | 'star-clip'
-  | 'butterfly-bow';
+  | 'butterfly-bow'
+  | 'woven-sun-hat'
+  | 'strawberry-bow';
 
-export type NeckAccessoryId = 'none' | 'daisy-garland' | 'moon-locket' | 'rainbow-ribbon';
+export type NeckAccessoryId =
+  | 'none'
+  | 'daisy-garland'
+  | 'moon-locket'
+  | 'rainbow-ribbon'
+  | 'carrot-scarf'
+  | 'golden-bell-collar'
+  | 'cozy-knit-capelet';
 
 export type HornDecorationId = 'none' | 'star-ring' | 'golden-swirl' | 'crystal-sparkle';
+
+export type BunnyEarPositionId =
+  | 'upright-alert'
+  | 'one-ear-flop'
+  | 'double-lop'
+  | 'playful-swept';
+
+export type FurPatternId =
+  | 'solid'
+  | 'dutch-saddle'
+  | 'spotted-meadow'
+  | 'starry-freckles'
+  | 'belted-cream';
+
+export type BunnyTailStyleId = 'cotton-puff' | 'ribbon-puff' | 'starlight-tuft';
 
 export type UnicornExpression =
   | 'happy'
@@ -95,6 +119,10 @@ export interface AnimalAppearance {
   hairAccessory: HairAccessoryId;
   neckAccessory: NeckAccessoryId;
   hornDecoration: HornDecorationId;
+  /** Optional V1.1 Clover / Bunny customization fields (safe defaults on legacy V4 saves) */
+  earPosition?: BunnyEarPositionId;
+  furPattern?: FurPatternId;
+  bunnyTailStyle?: BunnyTailStyleId;
 }
 
 export type UnicornAppearance = AnimalAppearance;

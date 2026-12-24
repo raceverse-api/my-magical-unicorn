@@ -1,9 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { LevelId, SpaToolId } from '@/data/types';
 import { getLevelById } from '@/data/levels';
 import type { SpaChecklistStatus } from '@/game/systems/spaState';
 import { gameEvents } from '@/game/systems/eventBus';
-import { MonoIcon, spaToolToIconName } from './Icons';
+import { MonoIcon } from './Icons';
+import { SpaToolIllustration } from './SpaToolIllustration';
+import '@/styles/interactive-ux.css';
 
 interface SpaHudProps {
   levelId: LevelId;
@@ -35,10 +37,13 @@ const PLAY_TOOLS: Array<{ id: SpaToolId; label: string }> = [
   { id: 'accessory', label: 'Dress Up' },
 ];
 
+const SWIPE_CANCEL_PX = 12;
+
 /**
- * Approved Modern Spa HUD:
- * Separated level title, distinct objective + slender progress rail,
- * compact monochrome sunlit-glass tool capsule, and frameless spotlight celebration.
+ * Approved Option A — Sunlit Storybook Bottom Dock:
+ * Large 64px tablet touch targets (56px compact landscape), recognizable
+ * illustrated tools, readable labels, automatic next-tool reveal, horizontal
+ * scrolling with swipe-vs-tap disambiguation, and unobstructed animal stage.
  */
 export const SpaHud: React.FC<SpaHudProps> = ({
   levelId,
@@ -58,6 +63,10 @@ export const SpaHud: React.FC<SpaHudProps> = ({
   const [status, setStatus] = useState<SpaChecklistStatus | null>(null);
   const [completedReward, setCompletedReward] = useState<number | null>(null);
 
+  const toolButtonRefs = useRef<Partial<Record<SpaToolId, HTMLButtonElement | null>>>({});
+  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
+  const wasSwipingRef = useRef(false);
+
   const levelDef = getLevelById(levelId);
 
   useEffect(() => {
@@ -75,7 +84,33 @@ export const SpaHud: React.FC<SpaHudProps> = ({
     };
   }, [levelId]);
 
+  const recommendedNextTool = useMemo<SpaToolId | null>(() => {
+    if (!status) return 'hand';
+    if (!status.leavesDone) return 'hand';
+    if (!status.mudCleanDone) return 'sponge';
+    if (!status.dryDone) return 'towel';
+    if (!status.brushDone) return 'brush';
+    return null;
+  }, [status]);
+
+  // Automatically reveal the next required tool in the horizontal dock on compact screens
+  useEffect(() => {
+    if (!recommendedNextTool) return;
+    const btn = toolButtonRefs.current[recommendedNextTool];
+    if (btn && typeof btn.scrollIntoView === 'function') {
+      try {
+        btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      } catch {
+        // jsdom / fallback
+      }
+    }
+  }, [recommendedNextTool]);
+
   const handleSelectTool = (tool: SpaToolId) => {
+    if (wasSwipingRef.current) {
+      wasSwipingRef.current = false;
+      return;
+    }
     setSelectedTool(tool);
     if (tool === 'accessory') {
       onApplyQuickAccessory();
@@ -87,6 +122,23 @@ export const SpaHud: React.FC<SpaHudProps> = ({
       return;
     }
     gameEvents.emit('spa:tool-change', { tool });
+  };
+
+  const handleDockPointerDown = (e: React.PointerEvent) => {
+    pointerStartRef.current = { x: e.clientX, y: e.clientY };
+    wasSwipingRef.current = false;
+  };
+
+  const handleDockPointerMove = (e: React.PointerEvent) => {
+    if (!pointerStartRef.current) return;
+    const dx = Math.abs(e.clientX - pointerStartRef.current.x);
+    if (dx > SWIPE_CANCEL_PX) {
+      wasSwipingRef.current = true;
+    }
+  };
+
+  const handleDockPointerUp = () => {
+    pointerStartRef.current = null;
   };
 
   const isToolDone = (tool: SpaToolId): boolean => {
@@ -156,40 +208,79 @@ export const SpaHud: React.FC<SpaHudProps> = ({
         </div>
       </header>
 
-      {/* Compact Sunlit Translucent Monochrome Glass Tool Capsule */}
-      <nav className="rv-spa-capsule" role="toolbar" aria-label="Spa tools">
-        {WASH_TOOLS.map((tool) => (
-          <button
-            key={tool.id}
-            type="button"
-            className={`rv-tool-item ${selectedTool === tool.id ? 'is-active' : ''} ${
-              isToolDone(tool.id) ? 'is-done' : ''
-            }`}
-            onClick={() => handleSelectTool(tool.id)}
-            aria-label={tool.label}
-            title={tool.label}
-          >
-            <MonoIcon name={spaToolToIconName(tool.id)} size={22} />
-          </button>
-        ))}
+      {/* Option A: Sunlit Storybook Bottom Dock (64px tablet / 56px compact targets) */}
+      <nav
+        className="rv-spa-storybook-dock"
+        role="toolbar"
+        aria-label="Spa tools"
+        onPointerDown={handleDockPointerDown}
+        onPointerMove={handleDockPointerMove}
+        onPointerUp={handleDockPointerUp}
+        onPointerCancel={handleDockPointerUp}
+      >
+        <div className="rv-spa-dock-scroll">
+          {WASH_TOOLS.map((tool) => {
+            const active = selectedTool === tool.id;
+            const done = isToolDone(tool.id);
+            const suggested = recommendedNextTool === tool.id && !active && !done;
+            return (
+              <button
+                key={tool.id}
+                ref={(el) => {
+                  toolButtonRefs.current[tool.id] = el;
+                }}
+                type="button"
+                data-tool={tool.id}
+                className={`rv-dock-tool-btn ${active ? 'is-active' : ''} ${
+                  done ? 'is-done' : ''
+                } ${suggested ? 'is-suggested' : ''}`}
+                onClick={() => handleSelectTool(tool.id)}
+                aria-label={tool.label}
+                aria-pressed={active}
+                title={tool.label}
+              >
+                <span className="rv-dock-tool-art">
+                  <SpaToolIllustration tool={tool.id} size={34} />
+                  {done && (
+                    <span className="rv-dock-done-badge" aria-hidden="true">
+                      <MonoIcon name="check" size={11} />
+                    </span>
+                  )}
+                </span>
+                <span className="rv-dock-tool-label">{tool.label}</span>
+              </button>
+            );
+          })}
 
-        <span className="rv-tool-divider" aria-hidden="true" />
+          <span className="rv-dock-divider" aria-hidden="true" />
 
-        {PLAY_TOOLS.map((tool) => (
-          <button
-            key={tool.id}
-            type="button"
-            className={`rv-tool-item ${selectedTool === tool.id ? 'is-active' : ''}`}
-            onClick={() => handleSelectTool(tool.id)}
-            aria-label={tool.label}
-            title={tool.label}
-          >
-            <MonoIcon name={spaToolToIconName(tool.id)} size={22} />
-          </button>
-        ))}
+          {PLAY_TOOLS.map((tool) => {
+            const active = selectedTool === tool.id;
+            return (
+              <button
+                key={tool.id}
+                ref={(el) => {
+                  toolButtonRefs.current[tool.id] = el;
+                }}
+                type="button"
+                data-tool={tool.id}
+                className={`rv-dock-tool-btn is-play ${active ? 'is-active' : ''}`}
+                onClick={() => handleSelectTool(tool.id)}
+                aria-label={tool.label}
+                aria-pressed={active}
+                title={tool.label}
+              >
+                <span className="rv-dock-tool-art">
+                  <SpaToolIllustration tool={tool.id} size={34} />
+                </span>
+                <span className="rv-dock-tool-label">{tool.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </nav>
 
-      {/* Frameless Sunlit Spotlight Celebration (no white dialog box) */}
+      {/* Frameless Sunlit Spotlight Celebration */}
       {completedReward !== null && (
         <div className="rv-reward-stage" role="dialog" aria-modal="true" aria-label="Level complete">
           <div className="rv-reward-stars">

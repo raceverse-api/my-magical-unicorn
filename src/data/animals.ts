@@ -2,6 +2,9 @@ import type {
   AnimalAppearance,
   AnimalId,
   AnimalPreset,
+  BunnyEarPositionId,
+  BunnyTailStyleId,
+  FurPatternId,
   HairAccessoryId,
   HairstyleId,
   HornDecorationId,
@@ -435,26 +438,61 @@ export const TAIL_STYLE_OPTIONS: Array<{ id: TailStyleId; label: string }> = [
   { id: 'sparkle', label: 'Sparkle' },
 ];
 
-export const HAIR_ACCESSORY_OPTIONS: Array<{ id: HairAccessoryId; label: string }> = [
+export const HAIR_ACCESSORY_OPTIONS: Array<{ id: HairAccessoryId; label: string; thumbPath?: string }> = [
   { id: 'none', label: 'None' },
-  { id: 'flower-crown', label: 'Flower Crown' },
-  { id: 'butterfly-bow', label: 'Pink Bow' },
-  { id: 'star-clip', label: 'Star Clip' },
-  { id: 'pearl-ribbon', label: 'Pearl Ribbon' },
+  { id: 'pearl-ribbon', label: 'Pearl Ribbon', thumbPath: './assets/characters/accessories/pearl-ribbon-v2.png' },
+  { id: 'flower-crown', label: 'Flower Crown', thumbPath: './assets/characters/accessories/flower-crown.png' },
+  { id: 'butterfly-bow', label: 'Pink Bow', thumbPath: './assets/characters/accessories/butterfly-bow.png' },
+  { id: 'star-clip', label: 'Star Clip', thumbPath: './assets/characters/accessories/star-clip.png' },
+  { id: 'woven-sun-hat', label: 'Woven Sun Hat', thumbPath: './assets/characters/accessories/woven-sun-hat.png' },
+  { id: 'strawberry-bow', label: 'Strawberry Bow', thumbPath: './assets/characters/accessories/strawberry-bow.png' },
 ];
 
-export const NECK_ACCESSORY_OPTIONS: Array<{ id: NeckAccessoryId; label: string }> = [
+export const NECK_ACCESSORY_OPTIONS: Array<{ id: NeckAccessoryId; label: string; thumbPath?: string }> = [
   { id: 'none', label: 'None' },
-  { id: 'daisy-garland', label: 'Flowers' },
-  { id: 'moon-locket', label: 'Star Locket' },
-  { id: 'rainbow-ribbon', label: 'Rainbow Bow' },
+  { id: 'daisy-garland', label: 'Flowers', thumbPath: './assets/characters/accessories/daisy-garland.png' },
+  { id: 'moon-locket', label: 'Star Locket', thumbPath: './assets/characters/accessories/moon-locket.png' },
+  { id: 'rainbow-ribbon', label: 'Rainbow Bow', thumbPath: './assets/characters/accessories/rainbow-ribbon.png' },
+  { id: 'carrot-scarf', label: 'Carrot Scarf', thumbPath: './assets/characters/accessories/carrot-scarf.png' },
+  { id: 'golden-bell-collar', label: 'Golden Bell Collar', thumbPath: './assets/characters/accessories/golden-bell-collar.png' },
+  { id: 'cozy-knit-capelet', label: 'Cozy Knit Capelet', thumbPath: './assets/characters/accessories/cozy-knit-capelet.png' },
 ];
 
-export const HORN_DECORATION_OPTIONS: Array<{ id: HornDecorationId; label: string }> = [
+export const HORN_DECORATION_OPTIONS: Array<{ id: HornDecorationId; label: string; thumbPath?: string }> = [
   { id: 'none', label: 'None' },
-  { id: 'star-ring', label: 'Star Charm' },
-  { id: 'golden-swirl', label: 'Gold Swirl' },
-  { id: 'crystal-sparkle', label: 'Crystal' },
+  { id: 'star-ring', label: 'Star Charm', thumbPath: './assets/characters/accessories/horn-star-ring.png' },
+  { id: 'golden-swirl', label: 'Gold Swirl', thumbPath: './assets/characters/accessories/horn-charm.png' },
+  { id: 'crystal-sparkle', label: 'Crystal', thumbPath: './assets/characters/accessories/horn-crystal-sparkle.png' },
+];
+
+export const CLOVER_EAR_POSITION_OPTIONS: Array<{ id: BunnyEarPositionId; label: string }> = [
+  { id: 'upright-alert', label: 'Upright Alert' },
+  { id: 'one-ear-flop', label: 'One-Ear Flop' },
+  { id: 'double-lop', label: 'Double Lop' },
+  { id: 'playful-swept', label: 'Playful Swept' },
+];
+
+export const CLOVER_FUR_COLOR_SWATCHES: Array<{ label: string; body: string; shade: string }> = [
+  { label: 'Cream Puff', body: '#fff6ee', shade: '#e8d2c3' },
+  { label: 'Honey Apricot', body: '#ffd6ad', shade: '#e0a978' },
+  { label: 'Lavender Mist', body: '#e7d9ff', shade: '#bfa5eb' },
+  { label: 'Cocoa Biscuit', body: '#d9b596', shade: '#ad8464' },
+  { label: 'Rose Blossom', body: '#ffd8e8', shade: '#e2a8c2' },
+  { label: 'Sky Cloud', body: '#d8f0ff', shade: '#9dc9eb' },
+];
+
+export const CLOVER_FUR_PATTERN_OPTIONS: Array<{ id: FurPatternId; label: string; swatch: string }> = [
+  { id: 'solid', label: 'Soft Solid', swatch: 'linear-gradient(135deg, #fff6ee, #f2dfd1)' },
+  { id: 'dutch-saddle', label: 'Dutch Saddle', swatch: 'linear-gradient(90deg, #fff6ee 42%, #c99d80 42%)' },
+  { id: 'spotted-meadow', label: 'Meadow Spots', swatch: 'radial-gradient(circle at 35% 35%, #d69c7e 20%, #fff6ee 22%)' },
+  { id: 'starry-freckles', label: 'Starry Freckles', swatch: 'radial-gradient(circle at 50% 45%, #f5c352 18%, #e8d8ff 24%)' },
+  { id: 'belted-cream', label: 'Belted Cream', swatch: 'linear-gradient(135deg, #d8b498 30%, #fffaf2 30%, #fffaf2 68%, #d8b498 68%)' },
+];
+
+export const CLOVER_TAIL_STYLE_OPTIONS: Array<{ id: BunnyTailStyleId; label: string }> = [
+  { id: 'cotton-puff', label: 'Cotton Puff' },
+  { id: 'ribbon-puff', label: 'Ribbon Puff' },
+  { id: 'starlight-tuft', label: 'Starlight Tuft' },
 ];
 
 export function cloneAnimalAppearance(id: AnimalId): AnimalAppearance {

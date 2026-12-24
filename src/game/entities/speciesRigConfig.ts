@@ -1,11 +1,14 @@
 import type {
   AnimalSpecies,
   BodyRegion,
+  BunnyEarPositionId,
   HairAccessoryId,
   HairstyleId,
   HornDecorationId,
   TailStyleId,
 } from '@/data/types';
+
+export type { BunnyEarPositionId };
 
 export type RigArchetype =
   | 'quadruped-equine'
@@ -55,11 +58,33 @@ export interface FaceAnchorConfig {
   defaultEyeColor: string;
 }
 
-export type BunnyEarPositionId =
-  | 'upright-alert'
-  | 'one-ear-flop'
-  | 'double-lop'
-  | 'playful-swept';
+export interface EarPoseDelta {
+  earFront: { dx: number; dy: number; dRotRad: number; scaleY?: number };
+  earBack: { dx: number; dy: number; dRotRad: number; scaleY?: number };
+}
+
+/**
+ * Anatomical ear transforms for Clover the Bunny across all 4 V1.1 ear positions.
+ * Preserves natural head attachment with zero floating or detachment during animation.
+ */
+export const CLOVER_EAR_TRANSFORMS: Record<BunnyEarPositionId, EarPoseDelta> = {
+  'upright-alert': {
+    earFront: { dx: 0, dy: 0, dRotRad: 0 },
+    earBack: { dx: 0, dy: 0, dRotRad: 0 },
+  },
+  'one-ear-flop': {
+    earFront: { dx: -8, dy: 16, dRotRad: -1.48 },
+    earBack: { dx: 2, dy: -2, dRotRad: 0.08 },
+  },
+  'double-lop': {
+    earFront: { dx: -10, dy: 18, dRotRad: -1.72 },
+    earBack: { dx: 10, dy: 18, dRotRad: 1.56 },
+  },
+  'playful-swept': {
+    earFront: { dx: -8, dy: 6, dRotRad: -0.78 },
+    earBack: { dx: -10, dy: 4, dRotRad: -0.68 },
+  },
+};
 
 export interface EarPositionAccessoryAdjustment {
   dx: number;
@@ -71,9 +96,7 @@ export interface EarPositionAccessoryAdjustment {
 /**
  * V1.1 Ear-Position Attachment Specifications for Clover the Bunny.
  * Ensures the redesigned shallow 3/4-perspective Pearl Ribbon headband and all
- * head accessories remain physically grounded across all 4 V1.1 ear silhouettes
- * (see docs/v11-ux-fun-expansion/prototypes/04-clover-ears-colors-patterns.jpg
- *  and 05-clover-accessories-tails-showcase.jpg).
+ * head accessories remain physically grounded across all 4 V1.1 ear silhouettes.
  */
 export const CLOVER_EAR_POSITION_ACCESSORY_SPECS: Record<
   BunnyEarPositionId,
@@ -84,25 +107,32 @@ export const CLOVER_EAR_POSITION_ACCESSORY_SPECS: Record<
     'flower-crown': { dx: 0, dy: 0, dRotRad: 0, behindFrontEar: true },
     'butterfly-bow': { dx: 0, dy: 0, dRotRad: 0, behindFrontEar: false },
     'star-clip': { dx: 0, dy: 0, dRotRad: 0, behindFrontEar: false },
+    'woven-sun-hat': { dx: 0, dy: -4, dRotRad: 0.02, behindFrontEar: false },
+    'strawberry-bow': { dx: 0, dy: 0, dRotRad: -0.08, behindFrontEar: false },
   },
   'one-ear-flop': {
     'pearl-ribbon': { dx: -2, dy: 2, dRotRad: -0.05, behindFrontEar: true },
     'flower-crown': { dx: -2, dy: 2, dRotRad: -0.05, behindFrontEar: true },
     'butterfly-bow': { dx: -2, dy: 2, dRotRad: -0.06, behindFrontEar: false },
     'star-clip': { dx: -2, dy: 2, dRotRad: -0.04, behindFrontEar: false },
+    'woven-sun-hat': { dx: 0, dy: -2, dRotRad: -0.04, behindFrontEar: false },
+    'strawberry-bow': { dx: -2, dy: 4, dRotRad: -0.1, behindFrontEar: false },
   },
   'double-lop': {
-    // Matches "Hero Look: Starry Lop Clover": headwear rests cleanly on the crown above lopped ears
     'pearl-ribbon': { dx: 2, dy: -2, dRotRad: 0.02, behindFrontEar: false },
     'flower-crown': { dx: 2, dy: -2, dRotRad: 0.02, behindFrontEar: false },
     'butterfly-bow': { dx: 4, dy: 6, dRotRad: -0.1, behindFrontEar: false },
     'star-clip': { dx: 2, dy: 8, dRotRad: -0.08, behindFrontEar: false },
+    'woven-sun-hat': { dx: 2, dy: -4, dRotRad: 0.02, behindFrontEar: false },
+    'strawberry-bow': { dx: 4, dy: 6, dRotRad: -0.12, behindFrontEar: false },
   },
   'playful-swept': {
     'pearl-ribbon': { dx: 4, dy: -2, dRotRad: 0.08, behindFrontEar: true },
     'flower-crown': { dx: 4, dy: -2, dRotRad: 0.08, behindFrontEar: true },
     'butterfly-bow': { dx: 4, dy: -2, dRotRad: 0.1, behindFrontEar: false },
     'star-clip': { dx: 2, dy: -2, dRotRad: 0.08, behindFrontEar: false },
+    'woven-sun-hat': { dx: 4, dy: -4, dRotRad: 0.08, behindFrontEar: false },
+    'strawberry-bow': { dx: 4, dy: 0, dRotRad: 0.06, behindFrontEar: false },
   },
 };
 
@@ -1003,6 +1033,8 @@ export const SPECIES_RIG_CONFIGS: Record<AnimalSpecies, SpeciesRigConfig> = {
         'pearl-ribbon': { x: 2, y: -82, scale: 0.42, rotRad: 0.06, behindFrontEar: true },
         'butterfly-bow': { x: -14, y: -88, scale: 0.33, rotRad: -0.16 },
         'star-clip': { x: -18, y: -76, scale: 0.28, rotRad: -0.16 },
+        'woven-sun-hat': { x: 4, y: -96, scale: 0.56, rotRad: 0.04 },
+        'strawberry-bow': { x: -14, y: -84, scale: 0.34, rotRad: -0.14 },
       },
       neck: { x: 32, y: 12, scale: 0.4, rotRad: 0.08 },
     },
