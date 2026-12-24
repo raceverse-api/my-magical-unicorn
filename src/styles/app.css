@@ -448,7 +448,7 @@ input:focus-visible {
 }
 
 /* C. Rainbow Valley Hub — V1.1 Interactive World Storybook Ribbon Labels */
-.rv-map-ribbon-layer {
+.rv-overlay .rv-map-ribbon-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -456,7 +456,7 @@ input:focus-visible {
   overflow: hidden;
 }
 
-.rv-map-ribbon {
+.rv-overlay .rv-map-ribbon-layer .rv-map-ribbon {
   position: absolute;
   transform: translate(-50%, -50%);
   pointer-events: auto;
@@ -1414,36 +1414,79 @@ input:focus-visible {
   font-weight: 800;
 }
 
-/* Portrait Rotate Prompt */
+/* Portrait Rotate Prompt (Phones & Tablets up to 1100px portrait width) */
 .rv-rotate-overlay {
   display: none;
   position: fixed;
   inset: 0;
   z-index: 99;
-  background: radial-gradient(circle at 50% 35%, #2f1c52 0%, #170d2b 100%);
+  background: radial-gradient(circle at 50% 35%, rgba(62, 36, 98, 0.96) 0%, rgba(26, 14, 46, 0.98) 100%);
+  backdrop-filter: blur(12px);
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  color: #ffffff;
+  padding: 28px;
+  color: #3b264d;
 }
 
 .rv-rotate-card {
-  max-width: 320px;
+  max-width: 380px;
+  width: 100%;
+  background: linear-gradient(180deg, #fffbf4 0%, #f8f0ff 100%);
+  border-radius: 30px;
+  border: 2.5px solid rgba(248, 198, 78, 0.72);
+  box-shadow: 0 24px 60px rgba(16, 8, 32, 0.48);
+  padding: 30px 26px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
-.rv-rotate-phone-icon {
-  width: 56px;
-  height: 36px;
-  border-radius: 10px;
-  border: 3px solid #ffffff;
+.rv-rotate-card h2 {
+  margin: 0;
+  font-size: 1.45rem;
+  font-weight: 900;
+  color: #3b264d;
 }
 
-@media (orientation: portrait) and (max-width: 760px) {
+.rv-rotate-card p {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.45;
+  font-weight: 700;
+  color: #6b567d;
+}
+
+.rv-rotate-illustration {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fff1cc 0%, #ffe0f0 100%);
+  border: 2px solid rgba(242, 190, 73, 0.6);
+  display: grid;
+  place-items: center;
+  color: #4b316b;
+  box-shadow: 0 8px 20px rgba(64, 34, 96, 0.16);
+}
+
+.rv-rotate-svg {
+  width: 60px;
+  height: 60px;
+  animation: rv-rotate-wobble 2.4s ease-in-out infinite;
+}
+
+@keyframes rv-rotate-wobble {
+  0%,
+  100% {
+    transform: rotate(-18deg);
+  }
+  50% {
+    transform: rotate(12deg);
+  }
+}
+
+@media (orientation: portrait) and (max-width: 1100px) {
   .rv-rotate-overlay {
     display: flex;
   }

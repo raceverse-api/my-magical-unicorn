@@ -143,6 +143,16 @@ export function createUnicornGame(
     const bufferMismatch = !canvas || canvas.width !== nextW || canvas.height !== nextH;
     const scaleMismatch = game.scale.width !== nextW || game.scale.height !== nextH;
 
+    // 1. Lock canvas CSS dimensions FIRST so Phaser computes displayScale = (1, 1)
+    if (canvas) {
+      const targetW = `${nextW}px`;
+      const targetH = `${nextH}px`;
+      if (canvas.style.width !== targetW) canvas.style.width = targetW;
+      if (canvas.style.height !== targetH) canvas.style.height = targetH;
+      canvas.style.maxWidth = 'none';
+      canvas.style.maxHeight = 'none';
+    }
+
     if (forceRefresh || scaleMismatch || bufferMismatch) {
       game.scale.resize(nextW, nextH);
       // Guarantee every active scene camera matches the new logical buffer immediately
@@ -153,15 +163,8 @@ export function createUnicornGame(
       }
     }
 
-    // Lock canvas CSS aspect ratio strictly 1:1 with the logical drawing buffer
-    if (canvas) {
-      const targetW = `${nextW}px`;
-      const targetH = `${nextH}px`;
-      if (canvas.style.width !== targetW) canvas.style.width = targetW;
-      if (canvas.style.height !== targetH) canvas.style.height = targetH;
-      canvas.style.maxWidth = 'none';
-      canvas.style.maxHeight = 'none';
-    }
+    // 2. Refresh Phaser's cached canvasBounds & displayScale so pointer hit-testing stays 1:1
+    game.scale.refresh();
 
     window.dispatchEvent(
       new CustomEvent('rv:viewport-synced', { detail: { width: nextW, height: nextH } }),

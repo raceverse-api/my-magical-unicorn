@@ -729,9 +729,26 @@ export const App: React.FC = () => {
 
       <div className="rv-rotate-overlay" role="status" aria-live="polite">
         <div className="rv-rotate-card">
-          <div className="rv-rotate-phone-icon" aria-hidden="true" />
-          <h2>Please Rotate Your Device</h2>
-          <p>Turn your phone or tablet sideways to explore Rainbow Valley!</p>
+          <div className="rv-rotate-illustration" aria-hidden="true">
+            <svg
+              className="rv-rotate-svg"
+              viewBox="0 0 64 64"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="12" y="18" width="40" height="28" rx="6" fill="#fffdf8" />
+              <circle cx="46" cy="32" r="2" fill="currentColor" stroke="none" />
+              <path d="M22 10a22 22 0 0 1 24 4" />
+              <polyline points="42 7 47 14 39 16" />
+              <path d="M42 54a22 22 0 0 1-24-4" />
+              <polyline points="22 57 17 50 25 48" />
+            </svg>
+          </div>
+          <h2>Please Rotate Your Tablet</h2>
+          <p>Turn your tablet or phone sideways to explore Rainbow Valley!</p>
         </div>
       </div>
     </main>
