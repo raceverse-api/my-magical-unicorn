@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import type {
   AnimalAppearance,
+  BunnyTailStyleId,
+  FurPatternId,
   HairAccessoryId,
   NeckAccessoryId,
   UnicornExpression,
@@ -47,6 +49,8 @@ export const HAIR_ACCESSORY_TEXTURE: Record<HairAccessoryId, string | null> = {
   'butterfly-bow': 'acc-butterfly-bow',
   'star-clip': 'acc-star-clip',
   'pearl-ribbon': 'acc-pearl-ribbon',
+  'woven-sun-hat': 'acc-woven-sun-hat',
+  'strawberry-bow': 'acc-strawberry-bow',
 };
 
 export const NECK_ACCESSORY_TEXTURE: Record<NeckAccessoryId, string | null> = {
@@ -54,6 +58,9 @@ export const NECK_ACCESSORY_TEXTURE: Record<NeckAccessoryId, string | null> = {
   'daisy-garland': 'acc-daisy-garland',
   'moon-locket': 'acc-moon-locket',
   'rainbow-ribbon': 'acc-rainbow-ribbon',
+  'carrot-scarf': 'acc-carrot-scarf',
+  'golden-bell-collar': 'acc-golden-bell-collar',
+  'cozy-knit-capelet': 'acc-cozy-knit-capelet',
 };
 
 function normalizeHex(hex: string): string {
@@ -438,6 +445,188 @@ function buildExpressionTexture(
  * across all 6 species, including all 5 unicorn mane styles, 4 tail styles, and 3 horn decorations.
  * Tracks every created CanvasTexture key in `ownedDynamicKeys` for leak-free cleanup.
  */
+function buildPatternedBunnyPart(
+  scene: Phaser.Scene,
+  baseKey: string,
+  prefix: string,
+  slot: 'torso' | 'head',
+  pattern: FurPatternId,
+  shadeHex: string,
+  ownedDynamicKeys: string[],
+): string {
+  if (pattern === 'solid') return baseKey;
+  const srcTex = scene.textures.get(baseKey);
+  const srcImg = srcTex?.getSourceImage() as HTMLImageElement | HTMLCanvasElement | undefined;
+  if (!srcImg || srcImg.width <= 0 || srcImg.height <= 0) return baseKey;
+
+  const w = srcImg.width;
+  const h = srcImg.height;
+  const key = nextDynamicKey(prefix, `${slot}-pat-${pattern}`);
+  const canvasTex = scene.textures.createCanvas(key, w, h);
+  if (!canvasTex) return baseKey;
+
+  ownedDynamicKeys.push(key);
+  const ctx = canvasTex.getContext();
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(srcImg, 0, 0, w, h);
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-atop';
+
+  if (pattern === 'dutch-saddle') {
+    ctx.fillStyle = shadeHex;
+    ctx.globalAlpha = 0.56;
+    if (slot === 'torso') {
+      ctx.beginPath();
+      ctx.ellipse(w * 0.34, h * 0.52, w * 0.36, h * 0.44, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.ellipse(w * 0.28, h * 0.48, w * 0.24, h * 0.34, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (pattern === 'spotted-meadow') {
+    ctx.fillStyle = shadeHex;
+    ctx.globalAlpha = 0.52;
+    const spots =
+      slot === 'torso'
+        ? [
+            [0.32, 0.38, 0.12],
+            [0.54, 0.46, 0.1],
+            [0.42, 0.64, 0.09],
+            [0.68, 0.36, 0.08],
+          ]
+        : [
+            [0.28, 0.34, 0.1],
+            [0.44, 0.24, 0.08],
+          ];
+    for (const [sx, sy, sr] of spots) {
+      ctx.beginPath();
+      ctx.ellipse(w * sx, h * sy, w * sr, h * sr * 0.85, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (pattern === 'starry-freckles') {
+    ctx.fillStyle = '#f5c04e';
+    ctx.globalAlpha = 0.72;
+    const pts =
+      slot === 'torso'
+        ? [
+            [0.3, 0.38, 12],
+            [0.48, 0.32, 9],
+            [0.62, 0.48, 11],
+            [0.38, 0.58, 10],
+            [0.56, 0.64, 8],
+          ]
+        : [
+            [0.32, 0.42, 8],
+            [0.46, 0.26, 7],
+          ];
+    for (const [sx, sy, r] of pts) {
+      const cx = w * sx;
+      const cy = h * sy;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const ang = (i * Math.PI) / 4;
+        const rad = i % 2 === 0 ? r : r * 0.38;
+        const px = cx + Math.cos(ang) * rad;
+        const py = cy + Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (pattern === 'belted-cream') {
+    ctx.fillStyle = '#fffdf7';
+    ctx.globalAlpha = 0.72;
+    if (slot === 'torso') {
+      ctx.beginPath();
+      ctx.ellipse(w * 0.54, h * 0.52, w * 0.18, h * 0.48, 0.12, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.ellipse(w * 0.52, h * 0.3, w * 0.16, h * 0.14, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.globalAlpha = 1;
+  ctx.drawImage(srcImg, 0, 0, w, h);
+  ctx.restore();
+  canvasTex.refresh();
+  return key;
+}
+
+function buildStyledBunnyTail(
+  scene: Phaser.Scene,
+  baseKey: string,
+  prefix: string,
+  tailStyle: BunnyTailStyleId,
+  ownedDynamicKeys: string[],
+): string {
+  if (tailStyle === 'cotton-puff') return baseKey;
+  const srcTex = scene.textures.get(baseKey);
+  const srcImg = srcTex?.getSourceImage() as HTMLImageElement | HTMLCanvasElement | undefined;
+  if (!srcImg || srcImg.width <= 0 || srcImg.height <= 0) return baseKey;
+
+  const w = srcImg.width;
+  const h = srcImg.height;
+  const key = nextDynamicKey(prefix, `bunny-tail-${tailStyle}`);
+  const canvasTex = scene.textures.createCanvas(key, w, h);
+  if (!canvasTex) return baseKey;
+
+  ownedDynamicKeys.push(key);
+  const ctx = canvasTex.getContext();
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(srcImg, 0, 0, w, h);
+
+  ctx.save();
+  if (tailStyle === 'ribbon-puff') {
+    const cx = w * 0.62;
+    const cy = h * 0.42;
+    ctx.fillStyle = '#ff7ab2';
+    ctx.strokeStyle = '#a83468';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(cx - 18, cy, 18, 13, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(cx + 18, cy, 18, 13, 0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffd8e8';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (tailStyle === 'starlight-tuft') {
+    const stars = [
+      [w * 0.42, h * 0.34, 15, '#ffe174'],
+      [w * 0.66, h * 0.56, 12, '#fff5b8'],
+      [w * 0.34, h * 0.64, 10, '#ffb4e0'],
+    ] as const;
+    for (const [cx, cy, r, col] of stars) {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const ang = (i * Math.PI) / 4;
+        const rad = i % 2 === 0 ? r : r * 0.36;
+        const px = cx + Math.cos(ang) * rad;
+        const py = cy + Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+  canvasTex.refresh();
+  return key;
+}
+
 export function buildPainterlyTextureBundle(
   scene: Phaser.Scene,
   rigId: string,
@@ -567,9 +756,48 @@ export function buildPainterlyTextureBundle(
     }
   }
 
+  const isBunny = config.species === 'bunny';
+  const baseTorsoKey = tintCoat(config.torso.textureKey, 'torso');
+  const baseHeadKey = tintCoat(config.head.textureKey, 'head');
+  const baseTailKey = tintTail(tailPlacement.textureKey, 'tail');
+
+  const finalTorsoKey = isBunny
+    ? buildPatternedBunnyPart(
+        scene,
+        baseTorsoKey,
+        prefix,
+        'torso',
+        appearance.furPattern ?? 'solid',
+        appearance.bodyShadeColor,
+        ownedDynamicKeys,
+      )
+    : baseTorsoKey;
+
+  const finalHeadKey = isBunny
+    ? buildPatternedBunnyPart(
+        scene,
+        baseHeadKey,
+        prefix,
+        'head',
+        appearance.furPattern ?? 'solid',
+        appearance.bodyShadeColor,
+        ownedDynamicKeys,
+      )
+    : baseHeadKey;
+
+  const finalTailKey = isBunny
+    ? buildStyledBunnyTail(
+        scene,
+        baseTailKey,
+        prefix,
+        appearance.bunnyTailStyle ?? 'cotton-puff',
+        ownedDynamicKeys,
+      )
+    : baseTailKey;
+
   return {
-    torso: tintCoat(config.torso.textureKey, 'torso'),
-    tail: tintTail(tailPlacement.textureKey, 'tail'),
+    torso: finalTorsoKey,
+    tail: finalTailKey,
     tailPlacement,
     wingBack: config.wingBack ? tintMane(config.wingBack.textureKey, 'wing-back') : undefined,
     wingFront: config.wingFront ? tintMane(config.wingFront.textureKey, 'wing-front') : undefined,
@@ -577,7 +805,7 @@ export function buildPainterlyTextureBundle(
     farFront: tintCoat(config.limbs.farFront.textureKey, 'far-front'),
     nearHind: tintCoat(config.limbs.nearHind.textureKey, 'near-hind'),
     nearFront: tintCoat(config.limbs.nearFront.textureKey, 'near-front'),
-    head: tintCoat(config.head.textureKey, 'head'),
+    head: finalHeadKey,
     earBack: config.earBack ? tintCoat(config.earBack.textureKey, 'ear-back') : undefined,
     earFront: config.earFront ? tintCoat(config.earFront.textureKey, 'ear-front') : undefined,
     horn: config.horn ? tintHorn(config.horn.textureKey, 'horn') : undefined,
@@ -690,5 +918,10 @@ export function getCharacterAssetManifest(): Array<{ key: string; path: string }
     { key: 'acc-horn-charm', path: './assets/characters/accessories/horn-charm.png' },
     { key: 'acc-horn-star-ring', path: './assets/characters/accessories/horn-star-ring.png' },
     { key: 'acc-horn-crystal-sparkle', path: './assets/characters/accessories/horn-crystal-sparkle.png' },
+    { key: 'acc-woven-sun-hat', path: './assets/characters/accessories/woven-sun-hat.png' },
+    { key: 'acc-strawberry-bow', path: './assets/characters/accessories/strawberry-bow.png' },
+    { key: 'acc-carrot-scarf', path: './assets/characters/accessories/carrot-scarf.png' },
+    { key: 'acc-golden-bell-collar', path: './assets/characters/accessories/golden-bell-collar.png' },
+    { key: 'acc-cozy-knit-capelet', path: './assets/characters/accessories/cozy-knit-capelet.png' },
   ];
 }

@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'rainbow-valley-v8-rc1';
+const CACHE_VERSION = 'rainbow-valley-v9-ux';
 const APP_SHELL_URLS = [
   './',
   './index.html',
@@ -124,6 +124,11 @@ const APP_SHELL_URLS = [
   './assets/characters/accessories/horn-charm.png',
   './assets/characters/accessories/horn-star-ring.png',
   './assets/characters/accessories/horn-crystal-sparkle.png',
+  './assets/characters/accessories/woven-sun-hat.png',
+  './assets/characters/accessories/strawberry-bow.png',
+  './assets/characters/accessories/carrot-scarf.png',
+  './assets/characters/accessories/golden-bell-collar.png',
+  './assets/characters/accessories/cozy-knit-capelet.png',
 ];
 
 self.addEventListener('install', (event) => {
