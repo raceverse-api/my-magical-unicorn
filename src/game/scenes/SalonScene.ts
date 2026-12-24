@@ -4,6 +4,10 @@ import { audioEngine } from '@/game/systems/audioEngine';
 import { gameEvents } from '@/game/systems/eventBus';
 import type { PhaserSharedState } from './BootScene';
 import { fitCoverBackground, spawnSparkleBurst } from './TitleScene';
+import {
+  computeGroundedFromBgImage,
+  SCENE_GROUND_PLACEMENTS,
+} from './scenePlacementConfig';
 
 /**
  * Interactive Beauty Salon Scene: places the animal clearly on the left/center
@@ -14,12 +18,21 @@ export class SalonScene extends Phaser.Scene {
   private bg: Phaser.GameObjects.Image | null = null;
   private animal: AnimalRig | null = null;
   private unsubUpdate: (() => void) | null = null;
+  private sceneReady = false;
 
   constructor() {
     super({ key: 'SalonScene' });
   }
 
+  private isSceneLive(): boolean {
+    return (
+      this.sceneReady &&
+      Boolean(this.sys && this.sys.isActive() && this.cameras && this.cameras.main)
+    );
+  }
+
   public create(): void {
+    this.sceneReady = true;
     const { width, height } = this.scale;
     this.bg = this.add.image(width * 0.5, height * 0.5, 'bg-title').setDepth(0);
 
@@ -36,43 +49,55 @@ export class SalonScene extends Phaser.Scene {
     this.animal.setDepth(20);
 
     this.animal.on('petted', () => {
+      if (!this.isSceneLive() || !this.animal || !this.animal.scene) return;
       audioEngine.unlockAndStartMusic();
-      if (this.animal) {
-        audioEngine.playSpeciesReaction(this.animal.species, 'happy');
-        spawnSparkleBurst(this, this.animal.x, this.animal.y - 40, 12);
-      }
+      audioEngine.playSpeciesReaction(this.animal.species, 'happy');
+      spawnSparkleBurst(this, this.animal.x, this.animal.y - 40, 12);
     });
 
     this.layoutScene(width, height);
 
     const onResize = (gameSize: Phaser.Structs.Size) => {
+      if (!this.isSceneLive()) return;
       this.layoutScene(gameSize.width, gameSize.height);
     };
     this.scale.on('resize', onResize);
 
     this.unsubUpdate = gameEvents.on('animal:update', ({ species, appearance }) => {
-      if (this.animal) {
-        this.animal.setAnimal(species, appearance);
-        this.animal.playHappyReaction();
-        spawnSparkleBurst(this, this.animal.x, this.animal.y - 36, 10);
-      }
+      if (!this.isSceneLive() || !this.animal || !this.animal.scene) return;
+      this.animal.setAnimal(species, appearance);
+      this.layoutScene(this.scale.width, this.scale.height);
+      this.animal.playHappyReaction();
+      spawnSparkleBurst(this, this.animal.x, this.animal.y - 36, 10);
     });
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.sceneReady = false;
       this.scale.off('resize', onResize);
       this.unsubUpdate?.();
       this.unsubUpdate = null;
+      this.animal = null;
+      this.bg = null;
     });
   }
 
   private layoutScene(width: number, height: number): void {
-    if (this.bg) fitCoverBackground(this.bg, width, height);
-    if (!this.animal) return;
-    const baseScale = Math.min(width / 1280, height / 800);
-    this.animal.setPosition(width * 0.32, height * 0.58).setScale(baseScale * 1.18);
+    if (!this.isSceneLive()) return;
+    this.cameras.main.setViewport(0, 0, width, height);
+    if (this.bg && this.bg.scene) fitCoverBackground(this.bg, width, height);
+    if (!this.animal || !this.animal.scene) return;
+    const t = computeGroundedFromBgImage(
+      this.bg,
+      width,
+      height,
+      SCENE_GROUND_PLACEMENTS.salon,
+      this.animal.getFootOffsetLocalY(),
+    );
+    this.animal.setPosition(t.x, t.y).setScale(t.scale, t.scale);
   }
 
   public update(_time: number, delta: number): void {
-    this.animal?.updateAnimation(delta);
+    if (!this.isSceneLive() || !this.animal || !this.animal.scene) return;
+    this.animal.updateAnimation(delta);
   }
 }

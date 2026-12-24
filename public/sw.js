@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'rainbow-valley-v5';
+const CACHE_VERSION = 'rainbow-valley-v9-ux';
 const APP_SHELL_URLS = [
   './',
   './index.html',
@@ -23,6 +23,26 @@ const APP_SHELL_URLS = [
   './assets/backgrounds/aalsmeer-village.jpg',
   './assets/backgrounds/cozy-stable.jpg',
   './assets/backgrounds/rainbow-castle.jpg',
+  // V1.1 Interactive Valley Hub (Alternative C — Enchanted Exploration Map)
+  './assets/valley-hub/valley-hub-world.jpg',
+  './assets/valley-hub/landmark-salon.webp',
+  './assets/valley-hub/landmark-salon-glow.webp',
+  './assets/valley-hub/landmark-levels.webp',
+  './assets/valley-hub/landmark-levels-glow.webp',
+  './assets/valley-hub/landmark-castle.webp',
+  './assets/valley-hub/landmark-castle-glow.webp',
+  './assets/valley-hub/landmark-spa.webp',
+  './assets/valley-hub/landmark-spa-glow.webp',
+  './assets/valley-hub/landmark-stable.webp',
+  './assets/valley-hub/landmark-stable-glow.webp',
+  './assets/valley-hub/landmark-aalsmeer.webp',
+  './assets/valley-hub/landmark-aalsmeer-glow.webp',
+  './assets/valley-hub/landmark-minigames.webp',
+  './assets/valley-hub/landmark-minigames-glow.webp',
+  './assets/valley-hub/landmark-photo.webp',
+  './assets/valley-hub/landmark-photo-glow.webp',
+  './assets/valley-hub/landmark-garden.webp',
+  './assets/valley-hub/landmark-garden-glow.webp',
   // Painterly Character Layers — Unicorns (Luna, Rosie, Starlight, Sunny, Rainbow)
   './assets/characters/luna/tail.png',
   './assets/characters/luna/tail-fluffy.png',
@@ -97,13 +117,18 @@ const APP_SHELL_URLS = [
   './assets/characters/accessories/flower-crown.png',
   './assets/characters/accessories/butterfly-bow.png',
   './assets/characters/accessories/star-clip.png',
-  './assets/characters/accessories/pearl-ribbon.png',
+  './assets/characters/accessories/pearl-ribbon-v2.png',
   './assets/characters/accessories/daisy-garland.png',
   './assets/characters/accessories/moon-locket.png',
   './assets/characters/accessories/rainbow-ribbon.png',
   './assets/characters/accessories/horn-charm.png',
   './assets/characters/accessories/horn-star-ring.png',
   './assets/characters/accessories/horn-crystal-sparkle.png',
+  './assets/characters/accessories/woven-sun-hat.png',
+  './assets/characters/accessories/strawberry-bow.png',
+  './assets/characters/accessories/carrot-scarf.png',
+  './assets/characters/accessories/golden-bell-collar.png',
+  './assets/characters/accessories/cozy-knit-capelet.png',
 ];
 
 self.addEventListener('install', (event) => {

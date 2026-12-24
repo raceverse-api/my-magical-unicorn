@@ -14,6 +14,10 @@ import { audioEngine } from '@/game/systems/audioEngine';
 import { gameEvents } from '@/game/systems/eventBus';
 import type { PhaserSharedState } from './BootScene';
 import { fitCoverBackground, spawnSparkleBurst } from './TitleScene';
+import {
+  computeGroundedFromBgImage,
+  SCENE_GROUND_PLACEMENTS,
+} from './scenePlacementConfig';
 
 interface FloatingBubble {
   img: Phaser.GameObjects.Image;
@@ -98,6 +102,7 @@ export class SpaScene extends Phaser.Scene {
     const onResize = (gameSize: Phaser.Structs.Size) => {
       this.layoutScene(gameSize.width, gameSize.height);
       this.syncOverlayPositions();
+      this.syncLeafPositions();
     };
     this.scale.on('resize', onResize);
 
@@ -127,6 +132,9 @@ export class SpaScene extends Phaser.Scene {
       gameEvents.on('animal:update', ({ species, appearance }) => {
         if (this.animal) {
           this.animal.setAnimal(species, appearance);
+          this.layoutScene(this.scale.width, this.scale.height);
+          this.syncOverlayPositions();
+          this.syncLeafPositions();
           this.animal.playHappyReaction();
           if (appearance.hairAccessory !== 'none') {
             this.progress.hasAppliedAccessory = true;
@@ -145,16 +153,29 @@ export class SpaScene extends Phaser.Scene {
   }
 
   private layoutScene(width: number, height: number): void {
+    this.cameras.main.setViewport(0, 0, width, height);
     if (this.bg) fitCoverBackground(this.bg, width, height);
     if (!this.animal) return;
-    const baseScale = Math.min(width / 1280, height / 800);
-    const isCompact = height < 500;
-    const isTablet = width <= 1080 && !isCompact;
-    const scaleMult = isCompact ? 1.38 : isTablet ? 1.46 : 1.44;
-    const yRatio = isCompact ? 0.53 : 0.55;
-    this.animal
-      .setPosition(width * 0.5, height * yRatio)
-      .setScale(baseScale * scaleMult);
+    const t = computeGroundedFromBgImage(
+      this.bg,
+      width,
+      height,
+      SCENE_GROUND_PLACEMENTS.spa,
+      this.animal.getFootOffsetLocalY(),
+    );
+    this.animal.setPosition(t.x, t.y).setScale(t.scale, t.scale);
+  }
+
+  private syncLeafPositions(): void {
+    if (!this.animal) return;
+    const anchors = this.animal.getActiveLeafAnchors();
+    const sc = this.animal.scaleX;
+    this.leafSprites.forEach((leaf, idx) => {
+      const a = anchors[idx];
+      if (a && leaf.active && !leaf.getData('plucked')) {
+        leaf.setPosition(this.animal!.x + a.dx * sc, this.animal!.y + a.dy * sc).setScale(sc * 0.85);
+      }
+    });
   }
 
   private buildRegionOverlays(): void {

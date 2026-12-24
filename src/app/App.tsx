@@ -4,6 +4,7 @@ import type {
   AnimalAppearance,
   AnimalId,
   AudioSettings,
+  DifficultyTier,
   GameSceneId,
   GardenPlotState,
   HairAccessoryId,
@@ -14,16 +15,21 @@ import type {
 import {
   ANIMAL_PRESETS,
   getAnimalPortraitSrc,
-  PLAYER_PROFILES,
   type ValleyLocation,
 } from '@/data/animals';
 import { getLevelById } from '@/data/levels';
 import {
+  createCustomProfileInSave,
   createDefaultProfileData,
+  deleteCustomProfileInSave,
   loadSaveData,
   persistSaveData,
+  renameProfileInSave,
   updateProfileInSave,
 } from '@/persistence/saveStore';
+import { recordMiniGameResult } from '@/game/systems/leaderboardEngine';
+import { evaluateRoundReward, type EvaluateRoundRewardOutcome } from '@/game/systems/rewardGuard';
+import type { MiniGameRoundSubmission } from '@/data/miniGames';
 import { createUnicornGame, type UnicornGameController } from '@/game/createGame';
 import { audioEngine } from '@/game/systems/audioEngine';
 import { gameEvents } from '@/game/systems/eventBus';
@@ -75,10 +81,14 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  const currentProfileId: PlayerProfileId = saveData?.activeProfileId ?? 'sarah';
-  const activeProfile = saveData ? saveData.profiles[currentProfileId] : null;
-  const profileMeta =
-    PLAYER_PROFILES.find((p) => p.id === currentProfileId) ?? PLAYER_PROFILES[0];
+  const currentProfileId: PlayerProfileId =
+    saveData?.activeProfileId && saveData.profiles[saveData.activeProfileId]
+      ? saveData.activeProfileId
+      : 'sarah';
+  const activeProfile = saveData ? saveData.profiles[currentProfileId] ?? saveData.profiles.sarah : null;
+  const activePlayerPortrait = activeProfile
+    ? getAnimalPortraitSrc(activeProfile.avatarAnimalId)
+    : getAnimalPortraitSrc('luna');
 
   useEffect(() => {
     if (!saveData || !activeProfile || !stageRef.current || gameCtrlRef.current) return;
@@ -159,16 +169,61 @@ export const App: React.FC = () => {
   const handleSelectProfile = useCallback(
     (profileId: PlayerProfileId) => {
       if (!saveData) return;
+      const prof = saveData.profiles[profileId];
+      if (!prof) return;
       audioEngine.unlockAndStartMusic();
       audioEngine.playSparkleChime();
-      const prof = saveData.profiles[profileId];
       audioEngine.updateSettings(prof.settings);
-      updateAndPersist((prev) => ({ ...prev, activeProfileId: profileId }));
+      updateAndPersist((prev) => ({
+        ...updateProfileInSave(prev, profileId, (p) => ({ ...p, lastPlayedAt: Date.now() })),
+        activeProfileId: profileId,
+      }));
       const aid = prof.selectedAnimalId;
       syncAnimalToPhaser(aid, prof.customizations[aid], prof.animalNames[aid]);
       navigateTo('title');
     },
     [navigateTo, saveData, syncAnimalToPhaser, updateAndPersist],
+  );
+
+  const handleCreateProfile = useCallback(
+    (options: {
+      displayName: string;
+      avatarAnimalId: AnimalId;
+      avatarAccent: string;
+      preferredDifficulty: DifficultyTier;
+    }) => {
+      if (!saveData) return;
+      const created = createCustomProfileInSave(saveData, options);
+      if (!created) return;
+      const { save: nextSave, createdProfile } = created;
+      const withActive: SaveData = {
+        ...nextSave,
+        activeProfileId: createdProfile.id,
+      };
+      audioEngine.unlockAndStartMusic();
+      audioEngine.playCelebration();
+      audioEngine.updateSettings(createdProfile.settings);
+      setSaveData(withActive);
+      void persistSaveData(withActive);
+      const aid = createdProfile.selectedAnimalId;
+      syncAnimalToPhaser(aid, createdProfile.customizations[aid], createdProfile.animalNames[aid]);
+      navigateTo('title');
+    },
+    [navigateTo, saveData, syncAnimalToPhaser],
+  );
+
+  const handleRenameProfile = useCallback(
+    (profileId: PlayerProfileId, newName: string) => {
+      updateAndPersist((prev) => renameProfileInSave(prev, profileId, newName));
+    },
+    [updateAndPersist],
+  );
+
+  const handleDeleteProfile = useCallback(
+    (profileId: PlayerProfileId) => {
+      updateAndPersist((prev) => deleteCustomProfileInSave(prev, profileId));
+    },
+    [updateAndPersist],
   );
 
   const handlePlayFromTitle = useCallback(() => {
@@ -362,18 +417,44 @@ export const App: React.FC = () => {
     });
   }, [updateAndPersist]);
 
+  const handleCompleteMiniGameRound = useCallback(
+    (submission: MiniGameRoundSubmission): EvaluateRoundRewardOutcome | null => {
+      if (!saveData) return null;
+      const pid = saveData.activeProfileId ?? 'sarah';
+      const prof = saveData.profiles[pid];
+      if (!prof) return null;
+      const outcome = evaluateRoundReward(prof, submission);
+      if (outcome.accepted) {
+        updateAndPersist((prev) => ({
+          ...prev,
+          updatedAt: Date.now(),
+          profiles: {
+            ...prev.profiles,
+            [pid]: outcome.profile,
+          },
+        }));
+      }
+      return outcome;
+    },
+    [saveData, updateAndPersist],
+  );
+
   const handleMiniGameComplete = useCallback(
     (game: 'bubbleCatch' | 'butterflyChase' | 'magicalMemory', score: number, earnedStars: number) => {
       updateAndPersist((prev) => {
         const pid = prev.activeProfileId ?? 'sarah';
-        return updateProfileInSave(prev, pid, (prof) => ({
-          ...prof,
-          stars: prof.stars + earnedStars,
-          miniGameBestScores: {
-            ...prof.miniGameBestScores,
-            [game]: Math.max(prof.miniGameBestScores[game], score),
-          },
-        }));
+        return updateProfileInSave(prev, pid, (prof) => {
+          const outcome = recordMiniGameResult(prof, {
+            gameId: game,
+            difficulty: prof.preferredDifficulty,
+            score,
+            completed: true,
+          });
+          return {
+            ...outcome.profile,
+            stars: outcome.profile.stars + earnedStars,
+          };
+        });
       });
     },
     [updateAndPersist],
@@ -417,6 +498,20 @@ export const App: React.FC = () => {
     [updateAndPersist],
   );
 
+  const handleUpdateDifficulty = useCallback(
+    (difficulty: DifficultyTier) => {
+      audioEngine.playButtonPop();
+      updateAndPersist((prev) => {
+        const pid = prev.activeProfileId ?? 'sarah';
+        return updateProfileInSave(prev, pid, (prof) => ({
+          ...prof,
+          preferredDifficulty: difficulty,
+        }));
+      });
+    },
+    [updateAndPersist],
+  );
+
   const handleToggleMute = useCallback(() => {
     if (!activeProfile) return;
     audioEngine.unlockAndStartMusic();
@@ -439,7 +534,13 @@ export const App: React.FC = () => {
   const handleResetCurrentProfile = useCallback(() => {
     if (!saveData) return;
     const pid = saveData.activeProfileId ?? 'sarah';
-    const freshProf = createDefaultProfileData(pid);
+    const existing = saveData.profiles[pid];
+    const freshProf = createDefaultProfileData(pid, {
+      displayName: existing?.displayName,
+      avatarAnimalId: existing?.avatarAnimalId,
+      avatarAccent: existing?.avatarAccent,
+      preferredDifficulty: existing?.preferredDifficulty,
+    });
     updateAndPersist((prev) => ({
       ...prev,
       profiles: { ...prev.profiles, [pid]: freshProf },
@@ -466,13 +567,19 @@ export const App: React.FC = () => {
       <div ref={stageRef} className="rv-stage-host" aria-label="My Magical Unicorn game canvas" />
 
       {activeScene === 'profiles' && (
-        <ProfileSelectOverlay saveData={saveData} onSelectProfile={handleSelectProfile} />
+        <ProfileSelectOverlay
+          saveData={saveData}
+          onSelectProfile={handleSelectProfile}
+          onCreateProfile={handleCreateProfile}
+          onRenameProfile={handleRenameProfile}
+          onDeleteProfile={handleDeleteProfile}
+        />
       )}
 
       {activeScene === 'title' && (
         <TitleOverlay
           playerName={activeProfile.displayName}
-          playerPortrait={profileMeta.portraitSrc}
+          playerPortrait={activePlayerPortrait}
           hasAdopted={activeProfile.hasAdopted}
           animalName={activeAnimalName}
           muted={activeProfile.settings.muted}
@@ -497,7 +604,7 @@ export const App: React.FC = () => {
       {activeScene === 'valley' && (
         <ValleyHud
           playerName={activeProfile.displayName}
-          playerPortrait={profileMeta.portraitSrc}
+          playerPortrait={activePlayerPortrait}
           stars={activeProfile.stars}
           muted={activeProfile.settings.muted}
           onSelectLocation={handleSelectValleyLocation}
@@ -584,6 +691,10 @@ export const App: React.FC = () => {
           bestScores={activeProfile.miniGameBestScores}
           onCompleteGame={handleMiniGameComplete}
           onBack={() => navigateTo('valley')}
+          saveData={saveData}
+          activeProfile={activeProfile}
+          onCompleteRound={handleCompleteMiniGameRound}
+          onUpdateDifficulty={handleUpdateDifficulty}
         />
       )}
 
@@ -609,6 +720,7 @@ export const App: React.FC = () => {
           saveData={saveData}
           activeProfile={activeProfile}
           onUpdateAudio={handleUpdateAudio}
+          onUpdateDifficulty={handleUpdateDifficulty}
           onImportSave={handleImportSave}
           onResetProfile={handleResetCurrentProfile}
           onClose={() => setSettingsOpen(false)}
@@ -617,9 +729,26 @@ export const App: React.FC = () => {
 
       <div className="rv-rotate-overlay" role="status" aria-live="polite">
         <div className="rv-rotate-card">
-          <div className="rv-rotate-phone-icon" aria-hidden="true" />
-          <h2>Please Rotate Your Device</h2>
-          <p>Turn your phone or tablet sideways to explore Rainbow Valley!</p>
+          <div className="rv-rotate-illustration" aria-hidden="true">
+            <svg
+              className="rv-rotate-svg"
+              viewBox="0 0 64 64"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect x="12" y="18" width="40" height="28" rx="6" fill="#fffdf8" />
+              <circle cx="46" cy="32" r="2" fill="currentColor" stroke="none" />
+              <path d="M22 10a22 22 0 0 1 24 4" />
+              <polyline points="42 7 47 14 39 16" />
+              <path d="M42 54a22 22 0 0 1-24-4" />
+              <polyline points="22 57 17 50 25 48" />
+            </svg>
+          </div>
+          <h2>Please Rotate Your Tablet</h2>
+          <p>Turn your tablet or phone sideways to explore Rainbow Valley!</p>
         </div>
       </div>
     </main>

@@ -5,6 +5,10 @@ import { audioEngine } from '@/game/systems/audioEngine';
 import { gameEvents } from '@/game/systems/eventBus';
 import type { PhaserSharedState } from './BootScene';
 import { fitCoverBackground, spawnSparkleBurst } from './TitleScene';
+import {
+  computeGroundedFromBgImage,
+  SCENE_GROUND_PLACEMENTS,
+} from './scenePlacementConfig';
 
 const BG_BY_SCENE: Partial<Record<GameSceneId, string>> = {
   stable: 'bg-stable',
@@ -25,6 +29,7 @@ export class DestinationStageScene extends Phaser.Scene {
   private animal: AnimalRig | null = null;
   private unsubUpdate: (() => void) | null = null;
   private currentSceneId: GameSceneId = 'stable';
+  private activeBgKey = 'bg-stable';
 
   constructor() {
     super({ key: 'DestinationStageScene' });
@@ -36,6 +41,7 @@ export class DestinationStageScene extends Phaser.Scene {
     this.currentSceneId = shared.activeScene;
 
     const bgKey = BG_BY_SCENE[this.currentSceneId] ?? 'bg-valley';
+    this.activeBgKey = bgKey;
     this.bg = this.add.image(width * 0.5, height * 0.5, bgKey).setDepth(0);
 
     this.animal = new AnimalRig(
@@ -79,8 +85,9 @@ export class DestinationStageScene extends Phaser.Scene {
       if (!this.animal || !detail) return;
 
       if (detail.type === 'bg' && detail.bgKey && this.bg) {
+        this.activeBgKey = detail.bgKey;
         this.bg.setTexture(detail.bgKey);
-        fitCoverBackground(this.bg, this.scale.width, this.scale.height);
+        this.layoutScene(this.scale.width, this.scale.height);
         return;
       }
       if (detail.type === 'pose' && detail.expression) {
@@ -121,6 +128,7 @@ export class DestinationStageScene extends Phaser.Scene {
     this.unsubUpdate = gameEvents.on('animal:update', ({ species, appearance }) => {
       if (this.animal) {
         this.animal.setAnimal(species, appearance);
+        this.layoutScene(this.scale.width, this.scale.height);
         this.animal.playHappyReaction();
         spawnSparkleBurst(this, this.animal.x, this.animal.y - 36, 10);
       }
@@ -135,10 +143,9 @@ export class DestinationStageScene extends Phaser.Scene {
   }
 
   private layoutScene(width: number, height: number): void {
+    this.cameras.main.setViewport(0, 0, width, height);
     if (this.bg) fitCoverBackground(this.bg, width, height);
     if (!this.animal) return;
-    const baseScale = Math.min(width / 1280, height / 800);
-    const isCompact = height < 480;
 
     if (this.currentSceneId === 'minigames') {
       this.animal.setVisible(false);
@@ -146,19 +153,19 @@ export class DestinationStageScene extends Phaser.Scene {
     }
 
     this.animal.setVisible(true);
-    const xRatio =
-      this.currentSceneId === 'aalsmeer' || this.currentSceneId === 'garden' ? 0.28 : 0.5;
-    const yRatio = isCompact ? 0.56 : 0.6;
-    const scaleMult =
-      this.currentSceneId === 'stable' || this.currentSceneId === 'photo'
-        ? isCompact
-          ? 1.1
-          : 1.24
-        : isCompact
-          ? 0.92
-          : 1.05;
+    const placementKey =
+      this.currentSceneId === 'photo' ? `photo:${this.activeBgKey}` : this.currentSceneId;
+    const placement =
+      SCENE_GROUND_PLACEMENTS[placementKey] ?? SCENE_GROUND_PLACEMENTS.valley;
 
-    this.animal.setPosition(width * xRatio, height * yRatio).setScale(baseScale * scaleMult);
+    const t = computeGroundedFromBgImage(
+      this.bg,
+      width,
+      height,
+      placement,
+      this.animal.getFootOffsetLocalY(),
+    );
+    this.animal.setPosition(t.x, t.y).setScale(t.scale, t.scale);
   }
 
   public update(_time: number, delta: number): void {
