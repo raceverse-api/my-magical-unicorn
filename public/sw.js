@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'rainbow-valley-v7';
+const CACHE_VERSION = 'rainbow-valley-v8-rc1';
 const APP_SHELL_URLS = [
   './',
   './index.html',

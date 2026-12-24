@@ -397,3 +397,14 @@
     display: none;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-photo-preview-backdrop,
+  .rv-photo-corner-accent,
+  .rv-photo-sparkle-float {
+    animation: none;
+  }
+  .rv-photo-action-btn {
+    transition: none;
+  }
+}
