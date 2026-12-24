@@ -1040,7 +1040,9 @@ async function writeSaveToIndexedDb(
 ): Promise<void> {
   const db = await openDatabase();
   await new Promise<void>((resolve, reject) => {
-    const stores = [META_STORE, PROFILES_STORE, LEGACY_SAVES_STORE];
+    // Non-destructive V4 write: NEVER overwrite LEGACY_SAVES_STORE['current'] so the
+    // original V3 record remains intact alongside BACKUPS_STORE['pre-v4-migration-v3'].
+    const stores = [META_STORE, PROFILES_STORE];
     if (backup) stores.push(BACKUPS_STORE);
     const tx = db.transaction(stores, 'readwrite');
 
@@ -1063,8 +1065,6 @@ async function writeSaveToIndexedDb(
       if (prof) profStore.put(prof);
     }
 
-    tx.objectStore(LEGACY_SAVES_STORE).put(data, SAVE_KEY);
-
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error ?? new Error('IndexedDB transaction failed'));
     tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction aborted'));
@@ -1072,7 +1072,43 @@ async function writeSaveToIndexedDb(
   db.close();
 }
 
+export async function readPreMigrationBackup(): Promise<PreMigrationBackupRecord | null> {
+  try {
+    const db = await openDatabase();
+    const record = await new Promise<PreMigrationBackupRecord | undefined>((resolve, reject) => {
+      const tx = db.transaction(BACKUPS_STORE, 'readonly');
+      const req = tx.objectStore(BACKUPS_STORE).get(PRE_V4_BACKUP_KEY);
+      req.onsuccess = () => resolve(req.result as PreMigrationBackupRecord | undefined);
+      req.onerror = () => reject(req.error);
+    });
+    db.close();
+    return record ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function readLocalStorageSave(key: string): Record<string, unknown> | null {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+function extractUpdatedAt(raw: unknown): number {
+  if (!raw || typeof raw !== 'object') return 0;
+  const val = (raw as Record<string, unknown>).updatedAt;
+  return typeof val === 'number' && Number.isFinite(val) ? val : 0;
+}
+
 export async function loadSaveData(): Promise<SaveDataV4> {
+  const localV4 = readLocalStorageSave(LOCAL_STORAGE_V4_KEY);
+  const localV3 = readLocalStorageSave(LOCAL_STORAGE_V3_KEY);
+
   try {
     const db = await openDatabase();
     const loaded = await new Promise<{
@@ -1120,24 +1156,34 @@ export async function loadSaveData(): Promise<SaveDataV4> {
       });
     }
 
-    // 2. Legacy V1/V2/V3 record in saves store -> run atomic backup + V4 migration
-    if (loaded.legacyCurrent) {
-      const result = await migrateWithBackupAndRollback(loaded.legacyCurrent, {
+    // 2. Choose the freshest available legacy V3 (or V1/V2) record between IndexedDB and localStorage
+    //    so a stale IDB record can never overwrite newer localStorage progress from V1.
+    const legacyCandidates = [loaded.legacyCurrent, localV3].filter(
+      (c): c is Record<string, unknown> => Boolean(c && typeof c === 'object'),
+    );
+    if (legacyCandidates.length > 0) {
+      legacyCandidates.sort((a, b) => extractUpdatedAt(b) - extractUpdatedAt(a));
+      const freshestLegacy = legacyCandidates[0];
+
+      const result = await migrateWithBackupAndRollback(freshestLegacy, {
         writeBackup: async () => undefined,
         writeMigrated: async (next) => {
-          const srcVer = Number(
-            (loaded.legacyCurrent as Record<string, unknown>)?.schemaVersion ?? 0,
-          );
+          const srcVer = Number(freshestLegacy.schemaVersion ?? 0);
           const snap: PreMigrationBackupRecord | null =
             srcVer > 0 && srcVer < 4
               ? {
                   id: PRE_V4_BACKUP_KEY,
                   createdAt: Date.now(),
                   sourceSchemaVersion: srcVer,
-                  rawPayload: JSON.parse(JSON.stringify(loaded.legacyCurrent)),
+                  rawPayload: JSON.parse(JSON.stringify(freshestLegacy)),
                 }
               : null;
           await writeSaveToIndexedDb(next, snap);
+          try {
+            localStorage.setItem(LOCAL_STORAGE_V4_KEY, JSON.stringify(next));
+          } catch {
+            // Ignore quota errors
+          }
         },
       });
       return result.migrated;
@@ -1147,23 +1193,23 @@ export async function loadSaveData(): Promise<SaveDataV4> {
   }
 
   try {
-    const rawV4 = localStorage.getItem(LOCAL_STORAGE_V4_KEY);
-    if (rawV4) return migrateAndValidateSave(JSON.parse(rawV4));
-    const rawV3 = localStorage.getItem(LOCAL_STORAGE_V3_KEY);
-    if (rawV3) {
+    if (localV4) return migrateAndValidateSave(localV4);
+    if (localV3) {
       // Never delete LOCAL_STORAGE_V3_KEY; keep as cold fallback
-      const migrated = migrateAndValidateSave(JSON.parse(rawV3));
-      try {
-        localStorage.setItem(LOCAL_STORAGE_V4_KEY, JSON.stringify(migrated));
-      } catch {
-        // Ignore quota errors
+      const migrated = migrateAndValidateSave(localV3);
+      if (validateSaveDataV4(migrated)) {
+        try {
+          localStorage.setItem(LOCAL_STORAGE_V4_KEY, JSON.stringify(migrated));
+        } catch {
+          // Ignore quota errors
+        }
       }
       return migrated;
     }
-    const rawV2 = localStorage.getItem(LEGACY_V2_STORAGE_KEY);
-    if (rawV2) return migrateAndValidateSave(JSON.parse(rawV2));
-    const rawV1 = localStorage.getItem(LEGACY_V1_STORAGE_KEY);
-    if (rawV1) return migrateAndValidateSave(JSON.parse(rawV1));
+    const rawV2 = readLocalStorageSave(LEGACY_V2_STORAGE_KEY);
+    if (rawV2) return migrateAndValidateSave(rawV2);
+    const rawV1 = readLocalStorageSave(LEGACY_V1_STORAGE_KEY);
+    if (rawV1) return migrateAndValidateSave(rawV1);
   } catch {
     // Recover gracefully
   }
