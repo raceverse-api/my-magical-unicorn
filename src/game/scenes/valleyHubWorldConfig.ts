@@ -1,7 +1,29 @@
 import type { ValleyLocationId } from '@/data/animals';
+import type { AnimalSpecies } from '@/data/types';
 
 export const VALLEY_WORLD_WIDTH = 1344;
 export const VALLEY_WORLD_HEIGHT = 868;
+
+/**
+ * Target standing animal visual height as a fraction of landscape viewport height.
+ * Strictly within the 18%-23% Product Owner specification across all 6 species and 5 viewports.
+ */
+export const VALLEY_ANIMAL_TARGET_HEIGHT_FRACTION = 0.205;
+export const VALLEY_ANIMAL_MIN_HEIGHT_FRACTION = 0.18;
+export const VALLEY_ANIMAL_MAX_HEIGHT_FRACTION = 0.23;
+
+/**
+ * Fallback rendered local heights (feet to crown/ear/horn tip in AnimalRig local px at scale=1)
+ * calibrated for all 6 species; ValleyHubScene prefers live measured rig bounds when available.
+ */
+export const SPECIES_RENDERED_LOCAL_HEIGHT: Record<AnimalSpecies, number> = {
+  unicorn: 344,
+  dinosaur: 332,
+  dragon: 336,
+  bunny: 342,
+  panda: 320,
+  kitten: 312,
+};
 
 /**
  * Focal point inside the 1344x868 full-bleed world that keeps all 9 landmarks
@@ -16,9 +38,45 @@ export const VALLEY_WORLD_FOCUS_Y = 446;
  * for the dynamic AnimalRig (strictly clear of water and all 9 landmark polygons).
  */
 export const VALLEY_WORLD_ANIMAL_GROUND = {
-  x: 686,
-  y: 534,
+  x: 696,
+  y: 546,
 } as const;
+
+export interface LandmarkGlowProfile {
+  /** Very subtle colored silhouette rim in idle state (no white bloom, no continuous flash) */
+  normalAlpha: number;
+  /** Noticeably brighter soft highlight on hover/touch */
+  highlightAlpha: number;
+  /** Brief radiant pulse on selection before navigation */
+  selectedAlpha: number;
+}
+
+export const DEFAULT_LANDMARK_GLOW: LandmarkGlowProfile = {
+  normalAlpha: 0.1,
+  highlightAlpha: 0.36,
+  selectedAlpha: 0.6,
+};
+
+/**
+ * Per-landmark glow overrides to prevent bright water/tulip areas (especially Aalsmeer Village
+ * and Unicorn Spa) from blooming or spilling glow into surrounding scenery.
+ */
+export const LANDMARK_GLOW_OVERRIDES: Partial<Record<ValleyLocationId, LandmarkGlowProfile>> = {
+  aalsmeer: {
+    normalAlpha: 0.055,
+    highlightAlpha: 0.26,
+    selectedAlpha: 0.46,
+  },
+  spa: {
+    normalAlpha: 0.065,
+    highlightAlpha: 0.28,
+    selectedAlpha: 0.48,
+  },
+};
+
+export function getLandmarkGlowProfile(id: ValleyLocationId): LandmarkGlowProfile {
+  return LANDMARK_GLOW_OVERRIDES[id] ?? DEFAULT_LANDMARK_GLOW;
+}
 
 export interface ValleyLandmarkConfig {
   id: ValleyLocationId;
@@ -317,9 +375,37 @@ export interface ValleyWorldLayout {
  * Guarantees 100% edge-to-edge full-screen coverage (zero black bars or blurred margins)
  * while keeping all 9 landmarks visible on primary tablets.
  */
+/**
+ * Computes uniform animal scale inside 1344x868 world coordinates so that the animal's
+ * actual rendered height sits cleanly within 18%-23% (target 20.5%) of viewport height
+ * across all 6 species and all tablet/mobile landscape viewports.
+ */
+export function computeValleyAnimalWorldScale(
+  viewportW: number,
+  viewportH: number,
+  worldScale: number,
+  species: AnimalSpecies = 'unicorn',
+  measuredLocalHeight?: number,
+): number {
+  const safeH = Math.max(240, viewportH);
+  const safeW = Math.max(320, viewportW);
+  const effectiveWorldScale = Math.max(0.1, worldScale);
+  const localHeight =
+    measuredLocalHeight && measuredLocalHeight > 80
+      ? measuredLocalHeight
+      : SPECIES_RENDERED_LOCAL_HEIGHT[species];
+
+  // Use landscape viewport height reference; in portrait still keep uniform non-stretched scale
+  const referenceH = safeW >= safeH ? safeH : Math.min(safeH, safeW * 0.75);
+  const targetRenderedPx = referenceH * VALLEY_ANIMAL_TARGET_HEIGHT_FRACTION;
+  return targetRenderedPx / (localHeight * effectiveWorldScale);
+}
+
 export function computeValleyWorldLayout(
   viewportW: number,
   viewportH: number,
+  species: AnimalSpecies = 'unicorn',
+  measuredLocalHeight?: number,
 ): ValleyWorldLayout {
   const safeW = Math.max(320, viewportW);
   const safeH = Math.max(240, viewportH);
@@ -341,8 +427,13 @@ export function computeValleyWorldLayout(
   const offsetX = Math.max(minOffsetX, Math.min(0, idealOffsetX));
   const offsetY = Math.max(minOffsetY, Math.min(0, idealOffsetY));
 
-  // Animal scale in logical 1344x868 world coordinates (prominent in central crossroads without overlapping 6 Adventures)
-  const animalWorldScale = 0.72;
+  const animalWorldScale = computeValleyAnimalWorldScale(
+    safeW,
+    safeH,
+    scale,
+    species,
+    measuredLocalHeight,
+  );
 
   return {
     viewportW: safeW,

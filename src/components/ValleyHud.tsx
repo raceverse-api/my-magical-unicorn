@@ -47,8 +47,11 @@ export const ValleyHud: React.FC<ValleyHudProps> = ({
   const [selectedId, setSelectedId] = useState<ValleyLocationId | null>(null);
 
   useEffect(() => {
-    const syncViewport = () => {
-      setViewport({ w: window.innerWidth, h: window.innerHeight });
+    const onViewportSynced = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ width: number; height: number }>).detail;
+      if (detail?.width && detail?.height) {
+        setViewport({ w: detail.width, h: detail.height });
+      }
     };
 
     const onPhaserLayout = (ev: Event) => {
@@ -75,16 +78,14 @@ export const ValleyHud: React.FC<ValleyHudProps> = ({
       if (loc) onSelectLocation(loc);
     };
 
-    window.addEventListener('resize', syncViewport);
-    window.addEventListener('orientationchange', syncViewport);
+    window.addEventListener('rv:viewport-synced', onViewportSynced);
     window.addEventListener('rv:valley-layout', onPhaserLayout);
     window.addEventListener('rv:valley-landmark-hover', onLandmarkHover);
     window.addEventListener('rv:valley-landmark-selected', onLandmarkSelected);
     window.addEventListener('rv:valley-select-location', onSelectFromWorld);
 
     return () => {
-      window.removeEventListener('resize', syncViewport);
-      window.removeEventListener('orientationchange', syncViewport);
+      window.removeEventListener('rv:viewport-synced', onViewportSynced);
       window.removeEventListener('rv:valley-layout', onPhaserLayout);
       window.removeEventListener('rv:valley-landmark-hover', onLandmarkHover);
       window.removeEventListener('rv:valley-landmark-selected', onLandmarkSelected);

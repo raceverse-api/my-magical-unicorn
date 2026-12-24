@@ -7,6 +7,7 @@ import type { PhaserSharedState } from './BootScene';
 import { spawnSparkleBurst } from './TitleScene';
 import {
   computeValleyWorldLayout,
+  getLandmarkGlowProfile,
   getValleyHubAssetManifest,
   VALLEY_LANDMARKS,
   VALLEY_WORLD_ANIMAL_GROUND,
@@ -38,6 +39,36 @@ export class ValleyHubScene extends Phaser.Scene {
   private navigating = false;
   private navTimer: Phaser.Time.TimerEvent | null = null;
   private pointerDownPos: { id: ValleyLocationId; x: number; y: number } | null = null;
+  private measuredAnimalLocalHeight: number | undefined = undefined;
+  private sceneReady = false;
+
+  private isSceneLive(): boolean {
+    return this.sceneReady && Boolean(this.sys && this.cameras && this.cameras.main);
+  }
+
+  /**
+   * Measures the actual rendered height (feet to crown/ear/horn tip) of the standing AnimalRig
+   * in its own local coordinate space, excluding the flat ground shadow ellipse.
+   */
+  private measureAnimalLocalHeight(): number | undefined {
+    if (!this.animal || !this.worldContainer) return undefined;
+    const prevWorldScaleX = this.worldContainer.scaleX;
+    const prevWorldScaleY = this.worldContainer.scaleY;
+    const prevAnimalScaleX = this.animal.scaleX;
+    const prevAnimalScaleY = this.animal.scaleY;
+
+    this.worldContainer.setScale(1, 1);
+    this.animal.setScale(1, 1);
+
+    // Child 0 is groundShadow ellipse; child 1 is characterRoot containing all rendered animal parts
+    const characterRoot = this.animal.list[1] as Phaser.GameObjects.Container | undefined;
+    const bounds = characterRoot ? characterRoot.getBounds() : this.animal.getBounds();
+
+    this.worldContainer.setScale(prevWorldScaleX, prevWorldScaleY);
+    this.animal.setScale(prevAnimalScaleX, prevAnimalScaleY);
+
+    return bounds.height > 80 ? bounds.height : undefined;
+  }
 
   constructor() {
     super({ key: 'ValleyHubScene' });
@@ -53,6 +84,7 @@ export class ValleyHubScene extends Phaser.Scene {
 
   public create(): void {
     const { width, height } = this.scale;
+    this.sceneReady = true;
     this.navigating = false;
     this.landmarks.clear();
     this.reducedMotion =
@@ -90,9 +122,14 @@ export class ValleyHubScene extends Phaser.Scene {
 
     this.animal.on('petted', () => {
       audioEngine.unlockAndStartMusic();
-      if (this.animal && this.worldContainer) {
+      if (this.animal && this.worldContainer && this.isSceneLive()) {
         audioEngine.playSpeciesReaction(this.animal.species, 'happy');
-        const layout = computeValleyWorldLayout(this.scale.width, this.scale.height);
+        const layout = computeValleyWorldLayout(
+          this.scale.width,
+          this.scale.height,
+          this.animal.species,
+          this.measuredAnimalLocalHeight,
+        );
         const vp = layout.worldToViewport(this.animal.x + 12, this.animal.y - 36);
         spawnSparkleBurst(this, vp.x, vp.y, 12);
       }
@@ -102,6 +139,8 @@ export class ValleyHubScene extends Phaser.Scene {
       audioEngine.unlockAndStartMusic();
       audioEngine.playNoseBoop();
     });
+
+    this.measuredAnimalLocalHeight = this.measureAnimalLocalHeight();
 
     // Subtle ambient valley sparkles (disabled when reduced-motion is preferred)
     this.sparkles = [];
@@ -147,14 +186,15 @@ export class ValleyHubScene extends Phaser.Scene {
     window.addEventListener('rv:valley-label-select', onLabelSelect);
 
     this.unsubUpdate = gameEvents.on('animal:update', ({ species, appearance }) => {
-      if (this.animal) {
-        this.animal.setAnimal(species, appearance);
-        this.layoutScene(this.scale.width, this.scale.height);
-        this.animal.playHappyReaction();
-      }
+      if (!this.isSceneLive() || !this.animal) return;
+      this.animal.setAnimal(species, appearance);
+      this.measuredAnimalLocalHeight = this.measureAnimalLocalHeight();
+      this.layoutScene(this.scale.width, this.scale.height);
+      this.animal.playHappyReaction();
     });
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.sceneReady = false;
       this.scale.off('resize', onResize);
       window.removeEventListener('rv:valley-label-hover', onLabelHover);
       window.removeEventListener('rv:valley-label-select', onLabelSelect);
@@ -163,6 +203,10 @@ export class ValleyHubScene extends Phaser.Scene {
       this.unsubUpdate?.();
       this.unsubUpdate = null;
       this.landmarks.clear();
+      this.sparkles = [];
+      this.animal = null;
+      this.bg = null;
+      this.worldContainer = null;
     });
   }
 
@@ -171,11 +215,14 @@ export class ValleyHubScene extends Phaser.Scene {
 
     const container = this.add.container(cfg.centerX, cfg.centerY);
 
+    const glowProfile = getLandmarkGlowProfile(cfg.id);
+
     const glow = this.add
       .image(0, 0, cfg.glowTextureKey)
       .setTint(cfg.glowColor)
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setAlpha(this.reducedMotion ? 0.3 : 0.28);
+      .setBlendMode(Phaser.BlendModes.NORMAL)
+      .setScale(0.985)
+      .setAlpha(glowProfile.normalAlpha);
 
     const sprite = this.add.image(0, 0, cfg.textureKey);
 
@@ -263,6 +310,8 @@ export class ValleyHubScene extends Phaser.Scene {
       node.pulseTween = null;
     }
 
+    const glowProfile = getLandmarkGlowProfile(id);
+
     if (nextState === 'normal') {
       this.tweens.add({
         targets: node.container,
@@ -273,7 +322,7 @@ export class ValleyHubScene extends Phaser.Scene {
       });
       this.tweens.add({
         targets: node.glow,
-        alpha: 0.28,
+        alpha: glowProfile.normalAlpha,
         duration: this.reducedMotion ? 0 : 140,
       });
       return;
@@ -291,19 +340,19 @@ export class ValleyHubScene extends Phaser.Scene {
       }
       this.tweens.add({
         targets: node.glow,
-        alpha: 0.78,
+        alpha: glowProfile.highlightAlpha,
         duration: this.reducedMotion ? 0 : 120,
       });
       return;
     }
 
-    // Selected state: ~3% scale pulse + radiant silhouette glow + gentle sparkle burst
-    node.glow.setAlpha(1);
+    // Selected state: brief ~3% scale pulse + soft silhouette glow pulse before navigation
+    node.glow.setAlpha(glowProfile.selectedAlpha);
     if (!this.reducedMotion) {
       node.pulseTween = this.tweens.add({
         targets: node.container,
-        scaleX: 1.035,
-        scaleY: 1.035,
+        scaleX: 1.03,
+        scaleY: 1.03,
         duration: 110,
         yoyo: true,
         ease: 'Back.easeOut',
@@ -346,8 +395,14 @@ export class ValleyHubScene extends Phaser.Scene {
   }
 
   private layoutScene(width: number, height: number): void {
+    if (!this.isSceneLive()) return;
     this.cameras.main.setViewport(0, 0, width, height);
-    const layout = computeValleyWorldLayout(width, height);
+    const layout = computeValleyWorldLayout(
+      width,
+      height,
+      this.animal?.species ?? 'unicorn',
+      this.measuredAnimalLocalHeight,
+    );
 
     if (this.worldContainer) {
       this.worldContainer.setPosition(layout.offsetX, layout.offsetY);
@@ -365,6 +420,30 @@ export class ValleyHubScene extends Phaser.Scene {
         .setScale(s, s);
     }
 
+    // Expose read-only layout metrics for visual/QA bounding-box telemetry
+    if (typeof window !== 'undefined' && this.animal) {
+      const charRoot = this.animal.list[1] as Phaser.GameObjects.Container | undefined;
+      const b = charRoot ? charRoot.getBounds() : this.animal.getBounds();
+      (window as unknown as Record<string, unknown>).__RV_VALLEY_METRICS__ = {
+        viewportW: layout.viewportW,
+        viewportH: layout.viewportH,
+        worldScale: layout.scale,
+        animalWorldScale: layout.animalWorldScale,
+        species: this.animal.species,
+        measuredLocalHeight: this.measuredAnimalLocalHeight,
+        renderedBounds: {
+          x: Math.round(b.x * 10) / 10,
+          y: Math.round(b.y * 10) / 10,
+          width: Math.round(b.width * 10) / 10,
+          height: Math.round(b.height * 10) / 10,
+          heightPercent: Math.round((b.height / layout.viewportH) * 1000) / 10,
+        },
+        landmarkGlows: Object.fromEntries(
+          Array.from(this.landmarks.entries()).map(([k, n]) => [k, { state: n.state, alpha: n.glow.alpha }]),
+        ),
+      };
+    }
+
     // Broadcast exact synchronized layout metrics to ValleyHud storybook ribbons
     window.dispatchEvent(
       new CustomEvent('rv:valley-layout', {
@@ -380,16 +459,8 @@ export class ValleyHubScene extends Phaser.Scene {
   }
 
   public update(time: number, delta: number): void {
+    if (!this.isSceneLive()) return;
     this.animal?.updateAnimation(delta);
-
-    // Gentle idle silhouette rim breathe for normal landmarks
-    if (!this.reducedMotion) {
-      for (const node of this.landmarks.values()) {
-        if (node.state === 'normal') {
-          node.glow.setAlpha(0.22 + 0.14 * (0.5 + 0.5 * Math.sin(time * 0.0018 + node.phase)));
-        }
-      }
-    }
 
     const { width, height } = this.scale;
     const dt = delta / 1000;

@@ -3,13 +3,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   computeValleyWorldLayout,
+  getLandmarkGlowProfile,
   getValleyHubAssetManifest,
   pointInPolygon,
+  SPECIES_RENDERED_LOCAL_HEIGHT,
+  VALLEY_ANIMAL_MAX_HEIGHT_FRACTION,
+  VALLEY_ANIMAL_MIN_HEIGHT_FRACTION,
   VALLEY_LANDMARKS,
   VALLEY_WORLD_ANIMAL_GROUND,
   VALLEY_WORLD_HEIGHT,
   VALLEY_WORLD_WIDTH,
 } from '@/game/scenes/valleyHubWorldConfig';
+import type { AnimalSpecies } from '@/data/types';
 
 const PUBLIC_DIR = path.resolve(process.cwd(), 'public');
 
@@ -101,5 +106,45 @@ describe('V1.1 Interactive Valley Hub (Alternative C) world configuration', () =
       expect(fs.existsSync(path.join(PUBLIC_DIR, rel))).toBe(true);
       expect(swText).toContain(entry.path);
     }
+  });
+
+  it('scales all 6 species within 18%-23% of landscape viewport height across all 5 target viewports', () => {
+    const speciesList: AnimalSpecies[] = [
+      'unicorn',
+      'dinosaur',
+      'dragon',
+      'bunny',
+      'panda',
+      'kitten',
+    ];
+    const viewports: Array<[number, number]> = [
+      [1024, 768],
+      [1180, 820],
+      [1280, 800],
+      [1366, 1024],
+      [844, 390],
+    ];
+
+    for (const [vw, vh] of viewports) {
+      for (const species of speciesList) {
+        const localH = SPECIES_RENDERED_LOCAL_HEIGHT[species];
+        const layout = computeValleyWorldLayout(vw, vh, species, localH);
+        const renderedHeightPx = localH * layout.animalWorldScale * layout.scale;
+        const pct = renderedHeightPx / vh;
+        expect(pct).toBeGreaterThanOrEqual(VALLEY_ANIMAL_MIN_HEIGHT_FRACTION);
+        expect(pct).toBeLessThanOrEqual(VALLEY_ANIMAL_MAX_HEIGHT_FRACTION);
+      }
+    }
+  });
+
+  it('keeps all 9 landmark glows subtle at rest and noticeably brighter on highlight/select, with extra restraint on Aalsmeer', () => {
+    for (const lm of VALLEY_LANDMARKS) {
+      const g = getLandmarkGlowProfile(lm.id);
+      expect(g.normalAlpha).toBeLessThanOrEqual(0.12);
+      expect(g.highlightAlpha).toBeGreaterThan(g.normalAlpha * 2.5);
+      expect(g.selectedAlpha).toBeGreaterThan(g.highlightAlpha);
+    }
+    const aalsmeer = getLandmarkGlowProfile('aalsmeer');
+    expect(aalsmeer.normalAlpha).toBeLessThanOrEqual(0.06);
   });
 });
