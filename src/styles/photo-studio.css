@@ -1,0 +1,399 @@
+/* ==========================================================================
+   V1.1 Photo Studio — iPad-First In-Game Preview & Storybook Controls
+   Isolated stylesheet imported directly by PhotoStudioOverlay.tsx
+   ========================================================================== */
+
+.rv-photo-decor-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.rv-photo-corner-accent {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  color: #ffe285;
+  filter: drop-shadow(0 3px 8px rgba(42, 22, 64, 0.35));
+  animation: rv-photo-twinkle 2.8s ease-in-out infinite;
+}
+
+.rv-photo-corner-accent.is-hearts {
+  color: #ff7eb6;
+}
+
+.rv-photo-corner-accent.is-flowers {
+  color: #ffb6de;
+}
+
+.rv-photo-corner-accent.pos-tl {
+  top: max(28px, calc(env(safe-area-inset-top) + 18px));
+  left: max(28px, calc(env(safe-area-inset-left) + 18px));
+}
+
+.rv-photo-corner-accent.pos-tr {
+  top: max(28px, calc(env(safe-area-inset-top) + 18px));
+  right: max(28px, calc(env(safe-area-inset-right) + 18px));
+  animation-delay: 0.4s;
+}
+
+.rv-photo-corner-accent.pos-bl {
+  bottom: max(28px, calc(env(safe-area-inset-bottom) + 18px));
+  left: max(28px, calc(env(safe-area-inset-left) + 18px));
+  animation-delay: 0.8s;
+}
+
+.rv-photo-corner-accent.pos-br {
+  bottom: max(28px, calc(env(safe-area-inset-bottom) + 18px));
+  right: max(28px, calc(env(safe-area-inset-right) + 18px));
+  animation-delay: 1.2s;
+}
+
+.rv-photo-shutter-btn {
+  min-height: 52px;
+  padding: 0 24px;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+.rv-photo-shutter-btn:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+/* ==========================================================================
+   Full-Screen In-Game Photo Preview Modal
+   ========================================================================== */
+.rv-photo-preview-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:
+    max(14px, env(safe-area-inset-top))
+    max(16px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  background: radial-gradient(circle at 50% 35%, rgba(62, 36, 94, 0.84) 0%, rgba(28, 16, 46, 0.92) 100%);
+  backdrop-filter: blur(14px);
+  pointer-events: auto;
+  animation: rv-photo-preview-in 240ms cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+.rv-photo-preview-shell {
+  position: relative;
+  width: min(1060px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: linear-gradient(180deg, rgba(255, 251, 244, 0.97) 0%, rgba(252, 244, 255, 0.96) 100%);
+  border-radius: 30px;
+  border: 2.5px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 26px 64px rgba(18, 8, 34, 0.5);
+  padding: 16px 22px 18px;
+  color: #3b264d;
+  overflow: hidden;
+}
+
+.rv-photo-preview-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.rv-photo-preview-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.rv-photo-preview-sparkle-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffd76a 0%, #f59f2c 100%);
+  color: #3a2248;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(240, 156, 43, 0.35);
+}
+
+.rv-photo-preview-eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  color: #7d6491;
+}
+
+.rv-photo-preview-title {
+  margin: 0;
+  font-size: clamp(1.1rem, 2.2vw, 1.45rem);
+  font-weight: 900;
+  color: #3b264d;
+  line-height: 1.15;
+}
+
+.rv-photo-preview-back-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(116, 93, 136, 0.25);
+  background: #f5effa;
+  color: #462e66;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.rv-photo-preview-back-btn:hover {
+  background: #eae0f7;
+}
+
+.rv-photo-preview-back-btn:focus-visible {
+  outline: 3px solid #6e4bc4;
+  outline-offset: 2px;
+}
+
+.rv-photo-stage-card {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #f6eefc 0%, #fff8eb 100%);
+  border-radius: 22px;
+  border: 2px solid rgba(242, 190, 73, 0.45);
+  padding: 10px;
+  box-shadow: inset 0 2px 10px rgba(64, 38, 92, 0.08);
+  overflow: hidden;
+}
+
+.rv-photo-preview-img {
+  max-width: 100%;
+  max-height: min(56vh, 520px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 14px;
+  box-shadow: 0 12px 28px rgba(34, 18, 56, 0.24);
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.rv-photo-sparkle-float {
+  position: absolute;
+  color: #f6b436;
+  pointer-events: none;
+  animation: rv-photo-twinkle 2.4s ease-in-out infinite;
+}
+
+.rv-photo-sparkle-float.s1 {
+  top: 10px;
+  left: 14px;
+}
+
+.rv-photo-sparkle-float.s2 {
+  top: 12px;
+  right: 16px;
+  color: #ff6ea8;
+  animation-delay: 0.6s;
+}
+
+.rv-photo-sparkle-float.s3 {
+  bottom: 10px;
+  right: 18px;
+  animation-delay: 1.1s;
+}
+
+.rv-photo-status-banner {
+  width: 100%;
+  max-width: 680px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #f3ecfc;
+  border: 1.5px solid rgba(110, 75, 196, 0.22);
+  color: #462e66;
+  font-size: 13.5px;
+  font-weight: 800;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.rv-photo-status-banner.is-success {
+  background: #e9faef;
+  border-color: rgba(46, 168, 98, 0.35);
+  color: #1f6b40;
+}
+
+.rv-photo-status-banner.is-error {
+  background: #fff0f4;
+  border-color: rgba(214, 62, 104, 0.35);
+  color: #9e2248;
+}
+
+.rv-photo-preview-actions {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.rv-photo-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  min-width: 152px;
+  padding: 0 22px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}
+
+.rv-photo-action-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+}
+
+.rv-photo-action-btn:active {
+  transform: scale(0.97);
+}
+
+.rv-photo-action-btn:focus-visible {
+  outline: 3px solid #6e4bc4;
+  outline-offset: 2px;
+}
+
+.rv-photo-action-btn.is-primary {
+  border: 2px solid rgba(255, 245, 224, 0.92);
+  background: linear-gradient(135deg, #ff5d9e 0%, #f09c2b 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(224, 66, 134, 0.34);
+}
+
+.rv-photo-action-btn.is-share {
+  border: 2px solid rgba(255, 245, 210, 0.85);
+  background: linear-gradient(135deg, #7450d4 0%, #5534ad 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 18px rgba(85, 52, 173, 0.3);
+}
+
+.rv-photo-action-btn.is-secondary {
+  border: 1.5px solid rgba(116, 93, 136, 0.32);
+  background: linear-gradient(180deg, #ffffff 0%, #f4ecfc 100%);
+  color: #462e66;
+  box-shadow: 0 4px 12px rgba(46, 28, 68, 0.08);
+}
+
+.rv-photo-preview-hint {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #77608c;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+@keyframes rv-photo-preview-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes rv-photo-twinkle {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+/* Compact Landscape Mobile (844x390) */
+@media (max-height: 480px) {
+  .rv-photo-preview-backdrop {
+    padding: 8px 12px;
+  }
+  .rv-photo-preview-shell {
+    gap: 6px;
+    padding: 10px 14px 12px;
+    border-radius: 22px;
+  }
+  .rv-photo-preview-sparkle-badge {
+    width: 30px;
+    height: 30px;
+  }
+  .rv-photo-preview-eyebrow {
+    font-size: 9.5px;
+  }
+  .rv-photo-preview-title {
+    font-size: 1rem;
+  }
+  .rv-photo-preview-back-btn {
+    min-height: 44px;
+    padding: 0 12px 0 10px;
+    font-size: 12.5px;
+  }
+  .rv-photo-stage-card {
+    padding: 6px;
+    border-radius: 16px;
+  }
+  .rv-photo-preview-img {
+    max-height: calc(100dvh - 166px);
+    border-radius: 10px;
+  }
+  .rv-photo-status-banner {
+    padding: 5px 12px;
+    font-size: 11.5px;
+  }
+  .rv-photo-preview-actions {
+    gap: 8px;
+  }
+  .rv-photo-action-btn {
+    min-height: 44px;
+    min-width: 118px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+  .rv-photo-preview-hint {
+    display: none;
+  }
+}
