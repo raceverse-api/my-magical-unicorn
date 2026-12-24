@@ -447,48 +447,125 @@ input:focus-visible {
   -webkit-user-select: text;
 }
 
-/* C. Rainbow Valley Hub — Contextual World Beacons */
-.rv-world-beacons {
+/* C. Rainbow Valley Hub — V1.1 Interactive World Storybook Ribbon Labels */
+.rv-map-ribbon-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  z-index: 12;
+  overflow: hidden;
 }
 
-.rv-world-beacon {
+.rv-map-ribbon {
   position: absolute;
   transform: translate(-50%, -50%);
-  background: transparent;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  z-index: 12;
-}
-
-.rv-beacon-disc {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--glass-light-strong);
-  backdrop-filter: blur(14px);
-  border: 1.5px solid #ffffff;
-  color: var(--ink-dark);
-  display: flex;
+  pointer-events: auto;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10px 24px rgba(32, 16, 56, 0.34), 0 0 0 5px rgba(255, 255, 255, 0.22);
-}
-
-.rv-world-beacon.is-featured .rv-beacon-disc {
-  box-shadow: 0 12px 26px rgba(28, 126, 156, 0.4), 0 0 0 7px rgba(70, 200, 232, 0.32);
-}
-
-.rv-beacon-label {
-  color: #ffffff;
+  min-height: 32px;
+  padding: 5px 15px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffaf0 0%, #f5e5c4 100%);
+  border: 2px solid #c99b52;
+  box-shadow:
+    0 5px 14px rgba(42, 24, 14, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 0 0 2px rgba(255, 244, 214, 0.55);
+  color: #4a2d18;
   font-weight: 800;
-  font-size: 0.86rem;
-  text-shadow: 0 2px 10px rgba(24, 12, 46, 0.9), 0 1px 2px rgba(24, 12, 46, 0.95);
+  font-size: clamp(0.76rem, 1.35vw, 0.94rem);
+  line-height: 1.1;
+  letter-spacing: 0.01em;
   white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 130ms ease-out,
+    box-shadow 130ms ease-out,
+    border-color 130ms ease-out,
+    background 130ms ease-out;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rv-map-ribbon::before,
+.rv-map-ribbon::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 14px;
+  transform: translateY(-50%);
+  background: linear-gradient(180deg, #ebd2a4 0%, #d5b274 100%);
+  border: 1.5px solid #b88840;
+  z-index: -1;
+}
+
+.rv-map-ribbon::before {
+  left: -6px;
+  border-radius: 3px 0 0 3px;
+  border-right: none;
+}
+
+.rv-map-ribbon::after {
+  right: -6px;
+  border-radius: 0 3px 3px 0;
+  border-left: none;
+}
+
+.rv-map-ribbon.is-highlighted,
+.rv-map-ribbon:hover,
+.rv-map-ribbon:focus-visible {
+  transform: translate(-50%, -52%) scale(1.04);
+  background: linear-gradient(180deg, #fffdf7 0%, #fceac2 100%);
+  border-color: #e6a83c;
+  box-shadow:
+    0 8px 20px rgba(56, 32, 12, 0.36),
+    0 0 16px rgba(255, 224, 128, 0.85),
+    inset 0 1px 0 #ffffff;
+  outline: none;
+  z-index: 15;
+}
+
+.rv-map-ribbon.is-selected {
+  transform: translate(-50%, -53%) scale(1.06);
+  background: linear-gradient(180deg, #ffffff 0%, #ffe9a8 100%);
+  border-color: #f0a828;
+  box-shadow:
+    0 10px 24px rgba(56, 32, 12, 0.42),
+    0 0 22px rgba(255, 232, 130, 0.95);
+  z-index: 16;
+}
+
+.rv-map-ribbon-text {
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+@media (max-height: 460px) {
+  .rv-map-ribbon {
+    min-height: 24px;
+    padding: 3px 10px;
+    font-size: 0.7rem;
+    border-width: 1.5px;
+  }
+
+  .rv-map-ribbon::before,
+  .rv-map-ribbon::after {
+    width: 6px;
+    height: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-map-ribbon {
+    transition: none;
+  }
+
+  .rv-map-ribbon.is-highlighted,
+  .rv-map-ribbon.is-selected,
+  .rv-map-ribbon:hover {
+    transform: translate(-50%, -50%);
+  }
 }
 
 /* D. Spa & Shared Destination Header */

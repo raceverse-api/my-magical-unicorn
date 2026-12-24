@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'rainbow-valley-v6';
+const CACHE_VERSION = 'rainbow-valley-v7';
 const APP_SHELL_URLS = [
   './',
   './index.html',
@@ -23,6 +23,26 @@ const APP_SHELL_URLS = [
   './assets/backgrounds/aalsmeer-village.jpg',
   './assets/backgrounds/cozy-stable.jpg',
   './assets/backgrounds/rainbow-castle.jpg',
+  // V1.1 Interactive Valley Hub (Alternative C — Enchanted Exploration Map)
+  './assets/valley-hub/valley-hub-world.jpg',
+  './assets/valley-hub/landmark-salon.webp',
+  './assets/valley-hub/landmark-salon-glow.webp',
+  './assets/valley-hub/landmark-levels.webp',
+  './assets/valley-hub/landmark-levels-glow.webp',
+  './assets/valley-hub/landmark-castle.webp',
+  './assets/valley-hub/landmark-castle-glow.webp',
+  './assets/valley-hub/landmark-spa.webp',
+  './assets/valley-hub/landmark-spa-glow.webp',
+  './assets/valley-hub/landmark-stable.webp',
+  './assets/valley-hub/landmark-stable-glow.webp',
+  './assets/valley-hub/landmark-aalsmeer.webp',
+  './assets/valley-hub/landmark-aalsmeer-glow.webp',
+  './assets/valley-hub/landmark-minigames.webp',
+  './assets/valley-hub/landmark-minigames-glow.webp',
+  './assets/valley-hub/landmark-photo.webp',
+  './assets/valley-hub/landmark-photo-glow.webp',
+  './assets/valley-hub/landmark-garden.webp',
+  './assets/valley-hub/landmark-garden-glow.webp',
   // Painterly Character Layers — Unicorns (Luna, Rosie, Starlight, Sunny, Rainbow)
   './assets/characters/luna/tail.png',
   './assets/characters/luna/tail-fluffy.png',
