@@ -28,6 +28,8 @@ import {
   updateProfileInSave,
 } from '@/persistence/saveStore';
 import { recordMiniGameResult } from '@/game/systems/leaderboardEngine';
+import { evaluateRoundReward, type EvaluateRoundRewardOutcome } from '@/game/systems/rewardGuard';
+import type { MiniGameRoundSubmission } from '@/data/miniGames';
 import { createUnicornGame, type UnicornGameController } from '@/game/createGame';
 import { audioEngine } from '@/game/systems/audioEngine';
 import { gameEvents } from '@/game/systems/eventBus';
@@ -415,6 +417,28 @@ export const App: React.FC = () => {
     });
   }, [updateAndPersist]);
 
+  const handleCompleteMiniGameRound = useCallback(
+    (submission: MiniGameRoundSubmission): EvaluateRoundRewardOutcome | null => {
+      if (!saveData) return null;
+      const pid = saveData.activeProfileId ?? 'sarah';
+      const prof = saveData.profiles[pid];
+      if (!prof) return null;
+      const outcome = evaluateRoundReward(prof, submission);
+      if (outcome.accepted) {
+        updateAndPersist((prev) => ({
+          ...prev,
+          updatedAt: Date.now(),
+          profiles: {
+            ...prev.profiles,
+            [pid]: outcome.profile,
+          },
+        }));
+      }
+      return outcome;
+    },
+    [saveData, updateAndPersist],
+  );
+
   const handleMiniGameComplete = useCallback(
     (game: 'bubbleCatch' | 'butterflyChase' | 'magicalMemory', score: number, earnedStars: number) => {
       updateAndPersist((prev) => {
@@ -667,6 +691,10 @@ export const App: React.FC = () => {
           bestScores={activeProfile.miniGameBestScores}
           onCompleteGame={handleMiniGameComplete}
           onBack={() => navigateTo('valley')}
+          saveData={saveData}
+          activeProfile={activeProfile}
+          onCompleteRound={handleCompleteMiniGameRound}
+          onUpdateDifficulty={handleUpdateDifficulty}
         />
       )}
 
